@@ -113,7 +113,11 @@ export default function App() {
     if (!room) return;
     void invokeAction({ action: "begin_word_selection", roomId: room.id });
   }
-  function reserveEnvelope(envelopeId: string) {\n    if (!room) return;\n    void invokeAction({ action: "reserve_envelope", roomId: room.id, envelopeId });\n  }\n  function chooseWord() {
+  function reserveEnvelope(envelopeId: string) {
+    if (!room) return;
+    void invokeAction({ action: "reserve_envelope", roomId: room.id, envelopeId });
+  }
+  function chooseWord() {
     if (!room || !selectedWord) return;
     void invokeAction({ action: "choose_word", roomId: room.id, wordOptionId: selectedWord });
     setSelectedWord("");
