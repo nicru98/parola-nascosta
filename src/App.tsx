@@ -54,6 +54,16 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
+    const invitedRoom = new URLSearchParams(window.location.search).get("room");
+    if (invitedRoom && /^[a-z0-9]{6}$/i.test(invitedRoom)) {
+      setMode("join");
+      setRoomCode(invitedRoom.toUpperCase());
+      setShowEntryForm(true);
+    }
+  }, []);
+
+
+  useEffect(() => {
     let alive = true;
     async function initialize() {
       if (!isSupabaseConfigured || !supabase) { if (alive) setPhase("missing"); return; }
@@ -185,6 +195,9 @@ export default function App() {
     });
   }, [state?.players]);
   const ownFinalResult = finalStandings.find(player => player.id === state?.ownPlayerId);
+  const inviteUrl = typeof window !== "undefined" ? `${window.location.origin}/?room=${encodeURIComponent(room?.code ?? "")}` : "";
+  const qrImageUrl = inviteUrl ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=${encodeURIComponent(inviteUrl)}` : "";
+
 
 
   return <main className="page-shell">
@@ -235,9 +248,14 @@ export default function App() {
         <div className="stage-card">
           {state.room.status === "lobby" && <>
             <div className="card-kicker">LOBBY · IN ATTESA</div><h2>Invita i tuoi amici</h2>
-            <p>Condividi il codice e attendi che tutti entrino nella stanza.</p>
-            <div className="room-code">{room.code}</div>
-            <button className="button button-narrow" onClick={()=>void navigator.clipboard.writeText(room.code)}>Copia codice</button>
+            <p>Condividi il codice oppure fai inquadrare il QR code: i tuoi amici entreranno direttamente nella schermata di accesso alla stanza.</p>
+            <div className="lobby-invite">
+              <div className="lobby-invite-code"><div className="room-code">{room.code}</div>
+                <button className="button button-narrow" onClick={()=>void navigator.clipboard.writeText(room.code)}>Copia codice</button>
+                <button className="button button-narrow button-outline" onClick={()=>void navigator.clipboard.writeText(inviteUrl)}>Copia link d'invito</button>
+              </div>
+              <div className="room-qr-card"><img src={qrImageUrl} alt={`QR code per entrare nella stanza ${room.code}`} /><span>INQUADRA PER ENTRARE</span></div>
+            </div>
             <div className="players-heading">GIOCATORI · {state.players.length}</div>
             <ul className="players-list">{state.players.map(p=><li key={p.id}><span className="player-dot"/>{p.display_name}{p.seat_no===1&&<small>HOST</small>}</li>)}</ul>
             {state.isHost && <button className="button" disabled={busy || state.players.length<2} onClick={beginWordSelection}>Avvia scelta delle parole →</button>}
