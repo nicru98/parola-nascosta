@@ -779,3 +779,44 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 @media(prefers-reduced-motion:reduce){
   .envelope-art,.envelope-flap,.envelope-card--opened,.word-options .word-option{animation:none!important;transition:none!important}
 }
+
+
+/* Contrasto più netto sulla patta: la busta deve essere riconoscibile anche su desktop */
+.envelope-art{
+  min-height:78px;
+  background:linear-gradient(155deg,#f3d58a 0%,#d4a84e 55%,#bd8b38 100%)!important;
+  border:1px solid #f1d58f!important;
+}
+.envelope-art .envelope-flap{
+  z-index:4!important;
+  height:68%;
+  background:linear-gradient(160deg,#ffe9ad 0%,#e0b95f 58%,#bd8b38 100%)!important;
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  border-bottom:1px solid rgba(105,68,18,.5);
+  filter:drop-shadow(0 3px 3px rgba(67,43,12,.42));
+}
+.envelope-art .envelope-pocket{
+  z-index:3!important;
+  background:
+    linear-gradient(145deg,transparent 48.8%,rgba(103,67,18,.72) 49.5%,rgba(255,239,190,.65) 50.2%,transparent 51%),
+    linear-gradient(215deg,transparent 48.8%,rgba(103,67,18,.58) 49.5%,rgba(255,239,190,.55) 50.2%,transparent 51%),
+    linear-gradient(180deg,transparent 38%,rgba(158,107,34,.16) 39%,rgba(121,79,22,.24) 100%);
+  clip-path:polygon(0 38%,50% 78%,100% 38%,100% 100%,0 100%);
+}
+.envelope-art .envelope-number{z-index:7!important}
+.envelope-art::after{z-index:8!important}
+.envelope-art--open .envelope-flap{
+  transform:rotateX(180deg);
+  transform-origin:50% 0;
+  opacity:.96;
+}
+@media(min-width:850px){
+  .envelope-grid--gold{
+    grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:32px 28px;
+  }
+  .envelope-grid--gold .envelope-art{
+    width:clamp(150px,13vw,190px);
+    min-height:100px;
+  }
+}
