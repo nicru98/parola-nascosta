@@ -39,55 +39,47 @@ Deno.serve(async(req:Request)=>{
   return json(data);
  }
 
+
  if(input.action==="begin_word_selection"){
   const roomId=String(input.roomId??"");
-  const {data:room,error}=await admin.from("rooms").select("id,host_user_id,status").eq("id",roomId).single();
-  if(error||!room)return json({error:"Stanza non trovata."},404);
-  if(room.host_user_id!==user.id)return json({error:"Solo chi ha creato la stanza può avviare la selezione."},403);
-  if(room.status!=="lobby")return json({error:"La selezione delle parole è già stata avviata."},409);
-  const {count:playerCount,error:playersError}=await admin.from("room_players").select("id",{count:"exact",head:true}).eq("room_id",roomId);
-  if(playersError)return json({error:"Non è stato possibile verificare i giocatori."},500);
-  if((playerCount??0)<2)return json({error:"Servono almeno due giocatori per iniziare."},409);
-  const {count:wordCount,error:wordsError}=await admin.from("word_options").select("id",{count:"exact",head:true}).eq("active",true);
-  if(wordsError)return json({error:"Non è stato possibile verificare il catalogo delle parole."},500);
-  if((wordCount??0)===0)return json({error:"Il catalogo delle parole non è ancora stato caricato. La stanza resta in attesa."},409);
-  const {error:updateError}=await admin.from("rooms").update({status:"word_selection"}).eq("id",roomId).eq("status","lobby");
-  if(updateError)return json({error:"Non è stato possibile avviare la selezione."},500);
-  await admin.from("room_events").insert({room_id:roomId,event_type:"word_selection_started",payload:{}});
-  return json({ok:true,status:"word_selection"});
+  const {data,error}=await admin.rpc("prepare_room_envelopes",{p_room_id:roomId,p_user_id:user.id});
+  if(error){
+   if(error.message.includes("NOT_HOST"))return json({error:"Solo chi ha creato la stanza può avviare la selezione."},403);
+   if(error.message.includes("NOT_ENOUGH_PLAYERS"))return json({error:"Servono almeno due giocatori per iniziare."},409);
+   if(error.message.includes("WORD_POOL_TOO_SMALL"))return json({error:"Il catalogo non contiene ancora abbastanza parole per tutti."},409);
+   if(error.message.includes("ROOM_NOT_LOBBY"))return json({error:"La selezione delle parole è già stata avviata."},409);
+   console.error("begin_word_selection failed",error.code);
+   return json({error:"Non è stato possibile preparare le buste."},500);
+  }
+  return json(data);
  }
- if(input.action==="list_word_options"){
-  const roomId=String(input.roomId??"");
-  const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
-  if(!membership)return json({error:"Non fai parte di questa stanza."},403);
-  const {data:options,error}=await admin.from("word_options").select("id,envelope_code,word").eq("active",true).order("envelope_code").order("word");
-  if(error)return json({error:"Catalogo parole non disponibile."},500);
-  const envelopes=Object.values((options??[]).reduce((acc:Record<string,{code:string;words:{id:string;word:string}[]}>,option:any)=>{
-   acc[option.envelope_code]??={code:option.envelope_code,words:[]};
-   acc[option.envelope_code].words.push({id:option.id,word:option.word});
-   return acc;
-  },{}));
-  return json({envelopes});
+ if(input.action==="reserve_envelope"){
+  const roomId=String(input.roomId??""),envelopeId=String(input.envelopeId??"");
+  const {data,error}=await admin.rpc("reserve_room_envelope",{p_room_id:roomId,p_user_id:user.id,p_envelope_id:envelopeId});
+  if(error){
+   if(error.message.includes("NOT_YOUR_SELECTION_TURN"))return json({error:"Attendi il tuo turno: la scelta delle buste avviene in ordine di ingresso."},409);
+   if(error.message.includes("ENVELOPE_ALREADY_TAKEN"))return json({error:"Questa busta è già stata scelta. Scegline un'altra."},409);
+   if(error.message.includes("WORD_ALREADY_CHOSEN"))return json({error:"Hai già completato la tua scelta."},409);
+   if(error.message.includes("NOT_ROOM_MEMBER"))return json({error:"Non fai parte di questa stanza."},403);
+   if(error.message.includes("WORD_SELECTION_NOT_OPEN"))return json({error:"La selezione delle parole non è aperta."},409);
+   console.error("reserve_envelope failed",error.code);
+   return json({error:"Non è stato possibile riservare la busta."},500);
+  }
+  return json(data);
  }
  if(input.action==="choose_word"){
   const roomId=String(input.roomId??""),optionId=String(input.wordOptionId??"");
-  const {data:room,error:roomError}=await admin.from("rooms").select("id,status").eq("id",roomId).single();
-  if(roomError||!room)return json({error:"Stanza non trovata."},404);
-  if(room.status!=="word_selection")return json({error:"La selezione delle parole non è aperta."},409);
-  const {data:player}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
-  if(!player)return json({error:"Non fai parte di questa stanza."},403);
-  const {data:option}=await admin.from("word_options").select("id,envelope_code,normalized_word").eq("id",optionId).eq("active",true).maybeSingle();
-  if(!option)return json({error:"Parola non disponibile."},404);
-  const {error:insertError}=await admin.from("secret_word_choices").insert({
-   room_id:roomId,player_id:player.id,envelope_code:option.envelope_code,word_option_id:option.id,normalized_word:option.normalized_word
-  });
-  if(insertError){
-   if(insertError.code==="23505")return json({error:"Hai già scelto una parola oppure questa parola è già stata scelta da un altro giocatore."},409);
-   console.error("choose_word failed",insertError.code);
-   return json({error:"Non è stato possibile salvare la scelta."},500);
+  const {data,error}=await admin.rpc("choose_room_envelope_word",{p_room_id:roomId,p_user_id:user.id,p_word_option_id:optionId});
+  if(error){
+   if(error.message.includes("NOT_YOUR_SELECTION_TURN"))return json({error:"Completa prima la scelta il giocatore che ti precede."},409);
+   if(error.message.includes("ENVELOPE_NOT_RESERVED"))return json({error:"Devi prima scegliere una busta."},409);
+   if(error.message.includes("WORD_NOT_IN_YOUR_ENVELOPE"))return json({error:"Puoi scegliere solo una delle quattro parole della tua busta."},409);
+   if(error.message.includes("WORD_SELECTION_NOT_OPEN"))return json({error:"La selezione delle parole non è aperta."},409);
+   if(error.message.includes("NOT_ROOM_MEMBER"))return json({error:"Non fai parte di questa stanza."},403);
+   console.error("choose_word failed",error.code);
+   return json({error:"Non è stato possibile salvare la parola."},500);
   }
-  await admin.from("room_events").insert({room_id:roomId,event_type:"player_word_selected",payload:{playerId:player.id}});
-  return json({ok:true});
+  return json(data);
  }
  if(input.action==="start_game"){
   const roomId=String(input.roomId??"");
@@ -110,20 +102,23 @@ Deno.serve(async(req:Request)=>{
   const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).order("seat_no");
   const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
+
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).maybeSingle();
   const {count:selectedCount}=await admin.from("secret_word_choices").select("id",{count:"exact",head:true}).eq("room_id",roomId);
-  let envelopes:any[]=[];
+  let envelopes:any[]=[],ownEnvelope:any=null,canReserveEnvelope=false;
   if(room.status==="word_selection"){
-   const {data:options}=await admin.from("word_options").select("id,envelope_code,word").eq("active",true).order("envelope_code").order("word");
-   const {data:used}=await admin.from("secret_word_choices").select("normalized_word").eq("room_id",roomId);
-   const usedWords=new Set((used??[]).map((x:any)=>x.normalized_word));
-   envelopes=Object.values((options??[]).reduce((acc:Record<string,{code:string;words:{id:string;word:string}[]}>,option:any)=>{
-    if(!usedWords.has(option.word.toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,""))){
-     acc[option.envelope_code]??={code:option.envelope_code,words:[]};
-     acc[option.envelope_code].words.push({id:option.id,word:option.word});
-    }
-    return acc;
-   },{}));
+   const {data:envelopeRows}=await admin.from("room_envelopes").select("id,envelope_no,assigned_player_id").eq("room_id",roomId).order("envelope_no");
+   envelopes=(envelopeRows??[]).map((e:any)=>({id:e.id,code:String(e.envelope_no),available:!e.assigned_player_id}));
+   const mine=(envelopeRows??[]).find((e:any)=>e.assigned_player_id===membership.id);
+   if(mine){
+    const {data:words}=await admin.from("room_envelope_words").select("word_option_id,word_options(id,word)").eq("envelope_id",mine.id);
+    ownEnvelope={id:mine.id,code:String(mine.envelope_no),words:(words??[]).map((x:any)=>({id:x.word_options.id,word:x.word_options.word}))};
+   } else if(!ownChoice){
+    const {data:next}=await admin.from("room_players").select("id").eq("room_id",roomId).order("seat_no");
+    const alreadyAssigned=new Set((envelopeRows??[]).filter((e:any)=>e.assigned_player_id).map((e:any)=>e.assigned_player_id));
+    const firstPending=(next??[]).find((p:any)=>!alreadyAssigned.has(p.id));
+    canReserveEnvelope=firstPending?.id===membership.id;
+   }
   }
   let turn:any=null,clues:any[]=[],secretWord:string|null=null,revealed:any=null;
   if(room.status==="playing"){
@@ -150,7 +145,7 @@ Deno.serve(async(req:Request)=>{
    const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
    revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
   }
-  return json({room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
+  return json({room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
  }
 
  return json({error:"Azione non ancora implementata",action:input.action??null},501);
