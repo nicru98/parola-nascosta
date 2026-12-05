@@ -114,7 +114,7 @@ footer{margin-top:4px}
 
 /* Illustrazione hero: presenza scenica, senza appesantire la pagina */
 .hero{position:relative;padding-top:245px}
-.hero::before{content:"";position:absolute;z-index:0;top:24px;left:0;right:0;height:190px;border-radius:14px;background-image:linear-gradient(90deg,rgba(16,27,27,.1),rgba(16,27,27,0) 48%,rgba(16,27,27,.1)),url('/hero-banner.svg');background-size:cover;background-position:center 48%;box-shadow:0 16px 38px rgba(0,0,0,.16);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%)}
+.hero::before{content:"";position:absolute;z-index:0;top:24px;left:0;right:0;height:190px;border-radius:14px;background-image:linear-gradient(90deg,rgba(16,27,27,.1),rgba(16,27,27,0) 48%,rgba(16,27,27,.1)),url('/hero-banner.webp');background-size:cover;background-position:center 48%;box-shadow:0 16px 38px rgba(0,0,0,.16);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%)}
 .hero-copy,.game-card{position:relative;z-index:1}
 @media(max-width:850px){.hero{padding-top:225px}.hero::before{height:175px}}
 @media(max-width:560px){.hero{padding-top:190px;gap:30px}.hero::before{top:12px;height:150px;border-radius:10px;background-position:center 48%}}
@@ -137,7 +137,7 @@ footer{margin-top:4px}
   width:min(100%,980px);
   height:250px;
   border-radius:16px;
-  background-image:linear-gradient(180deg,rgba(16,27,27,.02) 45%,rgba(16,27,27,.34) 100%),url('/hero-banner.svg');
+  background-image:linear-gradient(180deg,rgba(16,27,27,.02) 45%,rgba(16,27,27,.34) 100%),url('/hero-banner.webp');
   background-size:cover;
   background-position:center 45%;
   -webkit-mask-image:none;
@@ -213,7 +213,7 @@ footer{margin-top:4px}
   width:min(100%,760px);
   height:175px;
   border-radius:14px;
-  background-image:linear-gradient(180deg,rgba(16,27,27,.02),rgba(16,27,27,.42)),url('/hero-banner.svg');
+  background-image:linear-gradient(180deg,rgba(16,27,27,.02),rgba(16,27,27,.42)),url('/hero-banner.webp');
   background-size:cover;
   background-position:center 45%;
   -webkit-mask-image:none;
