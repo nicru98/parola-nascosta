@@ -201,7 +201,7 @@ export default function App() {
 
 
   return <main className="page-shell">
-    <header className="topbar"><span className="brand-mark">PN</span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
+    <header className="topbar"><span className="brand-mark" aria-label="Busta con punto interrogativo"><svg viewBox="0 0 40 32" role="img" aria-hidden="true"><rect x="2.5" y="3.5" width="35" height="25" rx="2.5" /><path d="M3.5 5 20 18 36.5 5M3.5 27 14 16.5M36.5 27 26 16.5" /><circle cx="20" cy="16" r="6.2" fill="#172321" /><path d="M18.3 14.3a1.9 1.9 0 1 1 3.2 1.4c-.9.8-1.5 1.1-1.5 2.1M20 20.1v.1" stroke="#d9bd88" strokeWidth="1.5" strokeLinecap="round" /></svg></span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
     {!room ? <section className={showEntryForm ? "hero hero--form" : "hero hero--landing"}>
       {!showEntryForm ? <div className="landing-content">
         <div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
