@@ -8,7 +8,10 @@ MVP multiplayer web in React + TypeScript + Vite, collegato al progetto Supabase
 - Creazione stanza con codice e timer configurabile da 1 a 5 minuti.
 - Accesso tramite codice stanza e autenticazione anonima Supabase.
 - Lobby con elenco giocatori e aggiornamento dello stato.
-- Selezione delle parole con vincolo di unicità per stanza.
+- Catalogo iniziale di 343 parole comuni italiane, senza nomi propri.
+- Generazione casuale delle buste per ogni stanza: una busta per giocatore, quattro parole distinte per busta.
+- Scelta sequenziale per ordine di ingresso: il giocatore riserva una busta, vede solo le sue quattro parole e deve sceglierne una. La busta è definitiva e resta assegnata anche dopo una disconnessione.
+- Prenotazione e scelta validate atomicamente dal database; nessun altro giocatore può aprire una busta già riservata.
 - Avvio partita tramite transazione SQL atomica, due round e turni assegnati ai giocatori.
 - Invio degli indizi e risposte private tramite Edge Function.
 - Verifica semantica server-side predisposta con soglia applicativa del 95% (richiede la configurazione del provider).
@@ -17,12 +20,12 @@ MVP multiplayer web in React + TypeScript + Vite, collegato al progetto Supabase
 - Parole segrete e risposte non rivelate isolate dal client; Realtime pubblica solo eventi non sensibili.
 
 ### Da completare prima di una partita reale
-1. **Catalogo ufficiale:** il database è pronto, ma al momento non contiene parole. Il formato d'importazione è documentato in [docs/WORD_CATALOG.md](docs/WORD_CATALOG.md) e il file modello è [docs/word_catalog_template.csv](docs/word_catalog_template.csv). Non è stato inserito un catalogo inventato.
+1. **Ampliamento catalogo:** è già presente un primo pool di 343 parole comuni italiane. Potrà essere ampliato o sostituito con un catalogo editoriale definitivo. Il formato è documentato in [docs/WORD_CATALOG.md](docs/WORD_CATALOG.md).
 2. **Provider semantico:** configurare gli Edge Function secrets `SEMANTIC_API_URL` e `SEMANTIC_API_KEY` con un servizio compatibile che restituisca `affinity_percent` oppure `similarity_percent` (numero 0–100).
 3. **Collaudo end-to-end:** provare una partita completa con almeno due account/dispositivi dopo aver caricato il catalogo e configurato il provider.
 4. **Pubblicazione frontend:** collegare il repository a un hosting web e impostare le variabili pubbliche Supabase.
 
-L'avvio della selezione viene bloccato in modo esplicito finché il catalogo è vuoto, evitando lobby che non possono proseguire.
+Il backend crea le buste casuali al momento dell'avvio della selezione, in base al numero effettivo di giocatori.
 
 ## Avvio locale
 
