@@ -1,34 +1,23 @@
 # Parola Nascosta
 
-MVP web multiplayer in React + TypeScript + Vite, con backend Supabase.
+MVP multiplayer web in React + TypeScript + Vite, collegato al progetto Supabase `Parola-nascosta` in regione EU West.
 
-## Backend collegato
-- Progetto Supabase: `Parola-nascosta` (regione EU West).
-- Schema database iniziale creato e verificato.
-- RLS attiva su tutte le tabelle.
-- Funzione Edge `game-api` distribuita con verifica JWT attiva.
-- Accesso anonimo previsto dal frontend: deve essere abilitato in Supabase Auth prima di provare l'app.
-- Il client usa esclusivamente una publishable key; la chiave privilegiata resta sul server.
+## Stato attuale
+- Frontend: pagina iniziale, creazione stanza, ingresso tramite codice e lobby con aggiornamento realtime della lista giocatori.
+- Backend: autenticazione utente anonimo verificata con JWT; Edge Function `game-api` attiva con azioni `create_room` e `join_room`.
+- Database: stanze, giocatori, catalogo parole, scelte segrete, turni, indizi, risposte private ed eventi pubblici.
+- RLS attiva su tutte le tabelle. `secret_word_choices` e `private_answers` non sono leggibili dal client.
+- Realtime pubblica solo gli eventi sicuri della lobby, non le parole segrete o le risposte.
+- Accesso anonimo abilitato nel progetto Supabase.
 
 ## Avvio locale
-1. Node.js LTS.
-2. `npm install`
+1. Installare Node.js LTS.
+2. Eseguire `npm install`.
 3. Copiare `.env.example` in `.env.local`.
-4. Inserire URL e publishable key Supabase.
-5. `npm run dev`
+4. Eseguire `npm run dev`.
 
-## Variabili
-```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-```
-
-## Stato funzionale reale
-- Frontend: pagina iniziale e creazione stanza.
-- Backend: autenticazione JWT e azione `create_room`.
-- Database: rooms, giocatori, catalogo parole, turni, indizi, risposte private ed eventi pubblici.
-- Non ancora implementati: join stanza, catalogo definitivo, scelta parole, turnazione, indizi, provider semantico server-side con soglia 95%, risposte simultanee, timer automatico e punteggi.
-- Il catalogo definitivo di buste/parole e il provider semantico non sono specificati: non sono stati inventati.
+## Funzionalità ancora da sviluppare
+Avvio della partita, selezione delle buste e parole, gestione dei due round, indizi, provider semantico server-side con soglia 95%, risposte simultanee, timer di gioco, scadenze e punteggi. Il catalogo definitivo di buste/parole e il provider semantico non sono ancora specificati e non sono stati inventati.
 
 ## Sicurezza
-Le tabelle `secret_word_choices` e `private_answers` non sono leggibili dai client e non vanno aggiunte alla pubblicazione Realtime. Solo `room_events` è nel feed realtime pubblico. Tutte le scritture passano dal backend.
+La chiave privilegiata Supabase resta soltanto nell'ambiente server delle Edge Functions. Non inserirla mai nel frontend o in variabili `VITE_`.
