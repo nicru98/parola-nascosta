@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="600" viewBox="0 0 1800 600">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#172c28"/><stop offset=".48" stop-color="#203d34"/><stop offset="1" stop-color="#101c1b"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#d8b875" stop-opacity=".24"/><stop offset="1" stop-color="#d8b875" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".42" stop-color="#d9b66d"/><stop offset="1" stop-color="#986b31"/></linearGradient>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff4d8"/><stop offset="1" stop-color="#d7bd8a"/></linearGradient>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+ <pattern id="grain" width="90" height="90" patternUnits="userSpaceOnUse"><path d="M0 22H90M0 68H90" stroke="#e9d5a4" stroke-opacity=".025"/><circle cx="18" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="66" cy="51" r="1" fill="#fff" opacity=".1"/></pattern>
+</defs>
+<rect width="1800" height="600" fill="url(#bg)"/><rect width="1800" height="600" fill="url(#glow)"/><rect width="1800" height="600" fill="url(#grain)"/>
+<path d="M0 475 Q430 410 900 485 T1800 440V600H0Z" fill="#0b1716" opacity=".42"/>
+<g opacity=".18" fill="none" stroke="#d7bd8a"><path d="M-40 90Q250 -20 500 90T1040 80"/><path d="M-30 115Q250 25 500 115T1040 105"/><path d="M1180 520Q1460 400 1840 500"/></g>
+<ellipse cx="1290" cy="430" rx="310" ry="62" fill="#000" opacity=".42" filter="url(#shadow)"/>
+<g transform="translate(1080 110) rotate(-5 220 190)">
+ <path d="M80 80L425 80L425 350L80 350Z" fill="url(#paper)" opacity=".96"/>
+ <path d="M80 80L252 220L425 80" fill="#ead7ad" stroke="#a57b3d" stroke-width="3"/>
+ <path d="M80 350L215 230M425 350L290 230" fill="none" stroke="#b48b4b" stroke-width="3"/>
+ <path d="M80 350L252 215L425 350Z" fill="url(#gold)" stroke="#b48b4b" stroke-width="3"/>
+ <path d="M80 80L252 220L425 80" fill="none" stroke="#b48b4b" stroke-width="3"/>
+ <circle cx="252" cy="235" r="43" fill="#f3e5c4" stroke="#a57b3d" stroke-width="4"/>
+ <path d="M242 222a13 13 0 1 1 21 10c-7 5-11 8-11 17" fill="none" stroke="#80602e" stroke-width="7" stroke-linecap="round"/><circle cx="252" cy="263" r="4" fill="#80602e"/>
+</g>
+<g transform="translate(900 300) rotate(8)" opacity=".88"><rect width="150" height="205" rx="5" fill="#d9c49b"/><rect x="13" y="13" width="124" height="179" fill="#f4e8cc"/><path d="M32 58H118M32 78H108M32 98H114" stroke="#b69a68" stroke-width="4" stroke-linecap="round" opacity=".7"/></g>
+<g fill="#e2c47e" opacity=".75"><circle cx="840" cy="140" r="3"/><circle cx="1530" cy="160" r="2"/><circle cx="970" cy="510" r="2"/><circle cx="1600" cy="390" r="3"/><circle cx="760" cy="390" r="2"/></g>
+<path d="M0 0H1800V600H0Z" fill="none" stroke="#d8b875" stroke-opacity=".12" stroke-width="2"/>
+</svg>
