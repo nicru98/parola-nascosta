@@ -169,7 +169,7 @@ export default function App() {
           <button className="button" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>Crea la stanza</button>
           <button className="button button-outline" type="button" onClick={()=>{setMode("join");setMessage("");setShowEntryForm(true);}}>Entra con codice</button>
         </div>
-      </div> : <div className="game-card"><form onSubmit={submitRoomAction}>
+      </div> : <div className="entry-form-shell"><form onSubmit={submitRoomAction}>
         <button className="back-button" type="button" onClick={()=>{setShowEntryForm(false);setMessage("");}}>← Indietro</button>
         <div className="card-kicker">{mode === "create" ? "NUOVA PARTITA" : "UNISCITI A UNA PARTITA"}</div>
         <h2>{mode === "create" ? "Crea una stanza" : "Entra nella stanza"}</h2>
