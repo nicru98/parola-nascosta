@@ -26,6 +26,7 @@ type Mode = "create" | "join";
 export default function App() {
   const [phase, setPhase] = useState<Phase>("checking");
   const [mode, setMode] = useState<Mode>("create");
+  const [showEntryForm, setShowEntryForm] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
   const [timerSeconds, setTimerSeconds] = useState(180);
@@ -160,20 +161,20 @@ export default function App() {
 
   return <main className="page-shell">
     <header className="topbar"><span className="brand-mark">PN</span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
-    {!room ? <section className="hero">
-      <div className="hero-copy"><div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div><h1>Una parola.<br/><em>Infinite intuizioni.</em></h1>
-        <p className="lead">Ascolta gli indizi, avvicinati alla soluzione e prova a essere il primo a trovarla.</p>
-        <div className={`connection connection--${phase}`}><i/>{labels[phase]}</div>
-      </div>
-      <div className="game-card"><form onSubmit={submitRoomAction}>
-        <div className="card-kicker">PRONTO A GIOCARE?</div>
-        <div className="mode-tabs">
-          <button type="button" className={mode === "create" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("create");setMessage("");}}>Crea stanza</button>
-          <button type="button" className={mode === "join" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("join");setMessage("");}}>Entra con codice</button>
+    {!room ? <section className={showEntryForm ? "hero hero--form" : "hero hero--landing"}>
+      {!showEntryForm ? <div className="landing-content">
+        <div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
+        <h1>Parola <em>Nascosta</em></h1>
+        <div className="landing-actions">
+          <button className="button" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>Crea la stanza</button>
+          <button className="button button-outline" type="button" onClick={()=>{setMode("join");setMessage("");setShowEntryForm(true);}}>Entra con codice</button>
         </div>
-        <h2>{mode === "create" ? "Crea una stanza" : "Unisciti agli amici"}</h2>
-        <p className="card-description">{mode === "create" ? "Scegli il tuo nome e imposta la durata della partita." : "Inserisci il codice ricevuto per entrare nella lobby."}</p>
-        <label htmlFor="displayName">Il tuo nome</label>
+      </div> : <div className="game-card"><form onSubmit={submitRoomAction}>
+        <button className="back-button" type="button" onClick={()=>{setShowEntryForm(false);setMessage("");}}>← Indietro</button>
+        <div className="card-kicker">{mode === "create" ? "NUOVA PARTITA" : "UNISCITI A UNA PARTITA"}</div>
+        <h2>{mode === "create" ? "Crea una stanza" : "Entra nella stanza"}</h2>
+        <p className="card-description">{mode === "create" ? "Prima di iniziare, scegli il nome con cui ti vedranno gli altri." : "Inserisci il tuo nome e il codice che ti hanno condiviso."}</p>
+        <label htmlFor="displayName">Il tuo username</label>
         <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
         {mode === "create" ? <>
           <label htmlFor="timer">Durata del timer</label>
@@ -184,10 +185,11 @@ export default function App() {
           <label htmlFor="roomCode">Codice stanza</label>
           <input id="roomCode" maxLength={6} placeholder="ES. A4K9Q2" value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} disabled={phase !== "ready" || busy}/>
         </>}
+        <div className={`connection connection--${phase}`}><i/>{labels[phase]}</div>
         {message && <div className="form-message" role="alert">{message}</div>}
         <button className="button" type="submit" disabled={phase !== "ready" || busy}>{busy ? "Attendi…" : mode === "create" ? "Crea stanza" : "Entra nella stanza"} →</button>
         <div className="privacy-note">◇ Parole segrete e risposte restano protette sul server.</div>
-      </form></div>
+      </form></div>}
     </section> : <section className="room-workspace">
       <div className="room-heading">
         <div><div className="eyebrow">STANZA · {room.code}</div><h1>{state?.room.status === "playing" ? "La partita è iniziata" : state?.room.status === "finished" ? "Partita conclusa" : "La tua squadra"}</h1></div>
