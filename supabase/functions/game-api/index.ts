@@ -141,6 +141,8 @@ Deno.serve(async(req:Request)=>{
    if(turn){
     const {data:clueRows}=await admin.from("turn_clues").select("id,clue_text,affinity_percent,guess_round,created_at").eq("turn_id",turn.id).eq("guess_round",turn.guess_round).order("created_at");
     clues=clueRows??[];
+    const {count:myAnswerCount}=await admin.from("private_answers").select("id",{count:"exact",head:true}).eq("turn_id",turn.id).eq("guess_round",turn.guess_round).eq("player_id",membership.id);
+    turn.myAnswerSubmitted=(myAnswerCount??0)>0;
     if(turn.proposer_player_id===membership.id){
      const {data:secret}=await admin.from("secret_word_choices").select("word_options(word)").eq("id",turn.secret_choice_id).single();
      secretWord=(secret as any)?.word_options?.word??null;
