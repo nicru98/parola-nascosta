@@ -1133,3 +1133,28 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
     white-space:nowrap;
   }
 }
+
+
+/* Logo coordinato con la busta antica della copertina */
+.topbar .brand-mark{
+  width:48px;
+  height:40px;
+  flex:0 0 48px;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:0;
+  color:inherit;
+  box-shadow:none;
+  background:transparent;
+}
+.topbar .brand-mark svg{
+  display:block;
+  width:48px;
+  height:40px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));
+}
+@media(max-width:560px){
+  .topbar .brand-mark,.topbar .brand-mark svg{width:44px;height:37px}
+  .topbar .brand-mark{flex-basis:44px}
+}
