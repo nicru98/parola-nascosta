@@ -317,3 +317,113 @@ footer{margin-top:4px}
   border-color: #d7b778;
   box-shadow: 0 0 0 3px rgba(200, 168, 109, 0.12);
 }
+
+
+/* Area di gioco: stessa identità verde bosco e oro della schermata iniziale */
+.sidebar-card,
+.stage-card {
+  color: #f5f2ea;
+  background: linear-gradient(145deg, rgba(35,57,49,.96), rgba(22,39,35,.97));
+  border: 1px solid rgba(200,168,109,.28);
+  border-radius: 12px;
+  box-shadow: 0 18px 55px rgba(0,0,0,.2);
+}
+.stage-card h2 { color:#f5f2ea; }
+.stage-card > p { color:#b7c1b9; }
+.sidebar-card .card-kicker,
+.stage-card .card-kicker { color:#d2b37b; }
+.score-row { color:#eee9dd; border-bottom-color:rgba(200,168,109,.18); }
+.score-row small,.sidebar-foot { color:#aab8ae; }
+.rank { background:rgba(200,168,109,.14); color:#e0c58f; }
+.players-list li { color:#eee9dd; border-bottom-color:rgba(200,168,109,.18); }
+.players-list small { color:#d2b37b; }
+.player-dot { background:#9dbb91; }
+.room-code { color:#f0d7a4; background:rgba(200,168,109,.12); border:1px solid rgba(200,168,109,.3); }
+.room-code-mini { color:#e3c78f; background:rgba(200,168,109,.08); }
+.players-heading { color:#d2b37b; }
+.envelope-card {
+  color:#f5f2ea;
+  background:rgba(235,231,218,.055);
+  border:1px solid rgba(200,168,109,.32);
+  border-radius:9px;
+}
+.envelope-title { color:#d2b37b; }
+.envelope-card p,.envelope-card span { color:#b7c1b9; }
+button.envelope-card { color:#f5f2ea; }
+button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); border-color:#d7b778; }
+.word-option {
+  color:#f5f2ea;
+  background:rgba(10,24,20,.48);
+  border:1px solid rgba(200,168,109,.25);
+  border-radius:7px;
+}
+.word-option:hover,.word-option.selected {
+  color:#fff8e9;
+  background:rgba(200,168,109,.15);
+  border-color:#d7b778;
+}
+.selection-confirmed {
+  background:rgba(112,157,116,.13);
+  border:1px solid rgba(145,190,143,.32);
+}
+.selection-confirmed strong { color:#d9ead4; }
+.selection-confirmed small { color:#b7c8b3; }
+.selection-confirmed>span { background:#547c5b; }
+.countdown { color:#f0d7a4; background:rgba(200,168,109,.12); }
+.secret-word {
+  background:rgba(200,168,109,.11);
+  border-left:3px solid #c8a86d;
+  color:#f5f2ea;
+}
+.secret-word small { color:#d2b982; }
+.secret-word strong { color:#fff5df; }
+.clue-item { border-bottom-color:rgba(200,168,109,.18); }
+.clue-item:nth-child(odd) { background:rgba(235,231,218,.045); }
+.clue-item>span { color:#d2b37b; }
+.clue-item p { color:#f5f2ea; }
+.clue-item small { color:#b7c1b9; }
+.game-form { border-top-color:rgba(200,168,109,.22); }
+.game-form label { color:#e0d7c5; }
+.game-form textarea,.game-form input {
+  color:#f5f2ea;
+  background:rgba(235,231,218,.055);
+  border:1px solid rgba(200,168,109,.38);
+  border-radius:8px;
+}
+.game-form textarea::placeholder,.game-form input::placeholder { color:#9eaaa2; }
+.game-form textarea:focus,.game-form input:focus {
+  outline:0;
+  border-color:#d7b778;
+  box-shadow:0 0 0 3px rgba(200,168,109,.12);
+}
+.game-form small { color:#aab8ae; }
+.waiting-panel {
+  color:#c6d0c7;
+  background:rgba(235,231,218,.055);
+  border:1px solid rgba(200,168,109,.2);
+}
+.reveal-panel {
+  background:rgba(235,231,218,.06);
+  border:1px solid rgba(200,168,109,.24);
+}
+.revealed-word { color:#f0d7a4; }
+.answer-row { color:#eee9dd; border-top-color:rgba(200,168,109,.18); }
+.answer-row strong { color:#fff5df; }
+.correct { color:#a9d2a4; }
+.wrong { color:#e6a49a; }
+.workspace-message {
+  color:#ffd4ca;
+  background:rgba(153,76,62,.2);
+  border:1px solid rgba(209,124,112,.25);
+}
+.stage-card .button,
+.sidebar-card .button {
+  background:#24483c;
+  border:1px solid rgba(200,168,109,.48);
+  color:#f5f2ea;
+}
+.stage-card .button:hover,
+.sidebar-card .button:hover { background:#315b4b; }
+.stage-card .button-secondary { background:#c5a46d;color:#172321; }
+.stage-card .button-secondary:hover { background:#d7b87f; }
+.stage-card .small-note { color:#b7c1b9!important; }
