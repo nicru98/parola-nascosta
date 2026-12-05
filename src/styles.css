@@ -1017,36 +1017,35 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 }
 
 
-/* Landing: contenuti spostati sotto la busta e con contrasto più leggibile */
+/* Landing: titolo e pulsanti restano sull'immagine, appena sotto la busta */
 .hero--landing .landing-content{
-  transform:translateY(clamp(55px,12vh,125px));
-  padding:26px 30px 30px;
-  border:1px solid rgba(240,211,154,.2);
-  border-radius:14px;
-  background:linear-gradient(145deg,rgba(7,22,17,.76),rgba(7,22,17,.58));
-  box-shadow:0 16px 42px rgba(0,0,0,.24);
-  backdrop-filter:blur(5px);
-  -webkit-backdrop-filter:blur(5px);
+  transform:translateY(clamp(55px,10vh,100px));
+  padding:18px 20px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
 }
 .hero--landing .landing-content h1{
   margin-top:12px;
   margin-bottom:24px;
 }
 .hero--landing .landing-actions .button{
-  background:rgba(13,43,32,.96);
+  background:rgba(13,43,32,.88);
   border-color:rgba(240,211,154,.9);
   box-shadow:0 7px 20px rgba(0,0,0,.3);
 }
 .hero--landing .landing-actions .button-outline{
-  background:rgba(7,25,19,.94);
+  background:rgba(7,25,19,.72);
 }
 @media(max-width:850px){
-  .hero--landing .landing-content{transform:translateY(8vh)}
+  .hero--landing .landing-content{transform:translateY(7vh)}
 }
 @media(max-width:560px){
   .hero--landing .landing-content{
-    transform:translateY(5vh);
-    padding:20px 17px 22px;
-    border-radius:11px;
+    transform:translateY(6vh);
+    padding:16px 8px;
   }
 }
