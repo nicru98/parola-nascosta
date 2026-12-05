@@ -188,5 +188,26 @@ Deno.serve(async(req:Request)=>{
   return json({affinity,unlocked:Boolean(recorded?.unlocked),guessRound:recorded?.guessRound??recorded?.guess_round??null});
  }
 
+
+ if(input.action==="submit_answer"){
+  const turnId=String(input.turnId??"");
+  const answerText=String(input.answerText??"").trim();
+  if(!turnId||answerText.length<1||answerText.length>120)return json({error:"La risposta deve contenere da 1 a 120 caratteri."},400);
+  const {data:result,error:answerError}=await admin.rpc("submit_private_answer",{p_turn_id:turnId,p_user_id:user.id,p_answer_text:answerText});
+  if(answerError){
+   const message=answerError.message??"";
+   if(message.includes("ANSWER_INVALID"))return json({error:"La risposta deve contenere da 1 a 120 caratteri."},400);
+   if(message.includes("TURN_NOT_FOUND"))return json({error:"Turno non trovato."},404);
+   if(message.includes("GUESSING_NOT_OPEN"))return json({error:"Non è ancora possibile inviare una risposta."},409);
+   if(message.includes("TURN_EXPIRED"))return json({error:"Il tempo per rispondere è terminato."},409);
+   if(message.includes("NOT_ROOM_MEMBER"))return json({error:"Non fai parte di questa stanza."},403);
+   if(message.includes("PROPOSER_CANNOT_GUESS"))return json({error:"Il proponente non può indovinare la parola."},403);
+   if(message.includes("ANSWER_ALREADY_SUBMITTED"))return json({error:"Hai già inviato una risposta per questo turno."},409);
+   console.error("submit_private_answer failed",answerError.code,message);
+   return json({error:"Non è stato possibile inviare la risposta."},500);
+  }
+  return json(result??{submitted:true});
+ }
+
  return json({error:"Azione non ancora implementata",action:input.action??null},501);
 });
