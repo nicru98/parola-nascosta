@@ -204,8 +204,8 @@ export default function App() {
     <header className="topbar"><span className="brand-mark" aria-label="Busta con punto interrogativo"><svg viewBox="0 0 48 38" role="img" aria-hidden="true"><defs><linearGradient id="brandEnvelopeGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe8aa"/><stop offset=".55" stopColor="#dfb85f"/><stop offset="1" stopColor="#b98232"/></linearGradient></defs><rect x="2.5" y="5" width="43" height="29" rx="3" fill="url(#brandEnvelopeGold)" stroke="#f4d995" strokeWidth="1.4"/><path d="M3.5 7 24 23 44.5 7" fill="#f8dfa0" stroke="#a9782b" strokeWidth="1.2" strokeLinejoin="round"/><path d="M3.5 32 17 20.5M44.5 32 31 20.5" fill="none" stroke="#a9782b" strokeWidth="1.15" strokeLinecap="round"/><circle cx="24" cy="21" r="7.2" fill="#f5e4bd" stroke="#9b6b27" strokeWidth="1.3"/><path d="M22.2 18.9a2 2 0 1 1 3.3 1.5c-1 .8-1.6 1.2-1.6 2.3M24 25.3v.15" fill="none" stroke="#77501d" strokeWidth="1.65" strokeLinecap="round"/></svg></span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
     {!room ? <section className={showEntryForm ? "hero hero--form" : "hero hero--landing"}>
       {!showEntryForm ? <div className="landing-content">
-        <div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
         <h1>Parola <em>Nascosta</em></h1>
+        <div className="eyebrow landing-tagline">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
         <div className="landing-actions">
           <button className="button" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>Crea la stanza</button>
           <button className="button button-outline" type="button" onClick={()=>{setMode("join");setMessage("");setShowEntryForm(true);}}>Entra con codice</button>
