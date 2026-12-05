@@ -1065,3 +1065,19 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 @media(max-width:560px){
   .hero--landing .landing-tagline{margin:-8px 0 22px;font-size:9px;letter-spacing:1.6px}
 }
+
+
+/* Piccolo abbassamento del blocco principale e maggiore respiro prima dei pulsanti */
+.hero--landing .landing-content{
+  transform:translateY(calc(clamp(55px,10vh,100px) + 22px));
+}
+.hero--landing .landing-tagline{
+  margin-bottom:42px;
+}
+@media(max-width:850px){
+  .hero--landing .landing-content{transform:translateY(calc(7vh + 18px))}
+}
+@media(max-width:560px){
+  .hero--landing .landing-content{transform:translateY(calc(6vh + 14px))}
+  .hero--landing .landing-tagline{margin-bottom:34px}
+}
