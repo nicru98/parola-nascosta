@@ -493,3 +493,103 @@ button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); bo
 .room-qr-card img{display:block;width:170px;height:170px;image-rendering:auto}
 .room-qr-card span{font-size:8px;font-weight:700;letter-spacing:1.2px;color:#405448}
 @media(max-width:560px){.lobby-invite{flex-direction:column;gap:20px}.room-qr-card img{width:180px;height:180px}}
+
+
+/* Interfaccia da gioco: contenuti liberi sulla scena, non dentro moduli */
+.entry-form-shell,
+.stage-card,
+.sidebar-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.entry-form-shell { max-width: 520px; }
+.entry-form-shell h2 { font-size: clamp(36px, 5vw, 48px); }
+.entry-form-shell label { margin-top: 25px; letter-spacing: .3px; }
+.entry-form-shell input#displayName,
+.entry-form-shell input#roomCode,
+.entry-form-shell select {
+  border: 0 !important;
+  border-bottom: 1px solid rgba(200,168,109,.72) !important;
+  border-radius: 0 !important;
+  background: rgba(235,231,218,.025) !important;
+  padding-left: 2px !important;
+}
+.entry-form-shell input:focus,
+.entry-form-shell select:focus {
+  box-shadow: 0 2px 0 rgba(215,183,120,.35) !important;
+}
+.entry-form-shell .button {
+  width: 100%;
+  max-width: none;
+  min-height: 54px;
+  margin-top: 34px;
+  border-radius: 3px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+.room-workspace { padding-top: 46px; }
+.workspace-grid { gap: clamp(28px, 5vw, 70px); }
+.stage-card { padding: 18px 0 30px !important; min-height: 0; }
+.sidebar-card { padding: 20px 0 !important; }
+.stage-card h2 { font-size: clamp(34px, 4vw, 46px); }
+.score-row { padding: 15px 4px; background: transparent; }
+.score-row:first-of-type { margin-top: 12px; }
+.sidebar-foot { border-top: 1px solid rgba(200,168,109,.18); padding-top: 15px; }
+.lobby-invite {
+  padding: 18px 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(200,168,109,.2);
+  border-bottom: 1px solid rgba(200,168,109,.2);
+  border-radius: 0;
+}
+.lobby-invite-code .room-code { background: transparent; border: 0; font-size: 42px; }
+.selection-confirmed,
+.waiting-panel,
+.reveal-panel {
+  background: transparent;
+  border: 0;
+  border-left: 2px solid rgba(200,168,109,.7);
+  border-radius: 0;
+  padding: 14px 18px;
+}
+.game-form { border-top: 1px solid rgba(200,168,109,.24); }
+.game-form textarea,
+.game-form input {
+  border: 0;
+  border-bottom: 1px solid rgba(200,168,109,.65);
+  border-radius: 0;
+  background: rgba(235,231,218,.025);
+  padding: 14px 2px;
+}
+.clue-item {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(200,168,109,.16);
+  border-radius: 0;
+  padding: 17px 4px;
+}
+.secret-word { border-radius: 0; }
+.personal-result {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(215,183,120,.5);
+  border-bottom: 1px solid rgba(215,183,120,.5);
+  border-radius: 0;
+  padding: 22px 4px;
+}
+.final-ranking { border: 0; border-radius: 0; overflow: visible; }
+.final-ranking-row { border-bottom: 1px solid rgba(200,168,109,.17); padding: 16px 8px; }
+.final-ranking-row.is-mine { background: rgba(200,168,109,.09); box-shadow: inset 2px 0 #d7b778; }
+.lobby-invite-code .button { min-width: 220px; }
+@media(max-width:850px) {
+  .workspace-grid { gap: 18px; }
+  .sidebar-card { order: 2; }
+  .stage-card { order: 1; }
+}
+@media(max-width:560px) {
+  .stage-card,.sidebar-card { padding: 14px 0 24px !important; }
+  .entry-form-shell { padding: 0 8px; }
+  .lobby-invite { padding: 20px 0; }
+}
