@@ -481,3 +481,15 @@ button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); bo
  .final-ranking-row{padding:12px 10px;gap:9px}
  .final-player>em{font-size:10px}
 }
+
+
+/* Invito alla lobby tramite QR code */
+.lobby-invite{display:flex;align-items:center;justify-content:center;gap:28px;margin:22px 0 28px;padding:22px;border:1px solid rgba(200,168,109,.22);border-radius:12px;background:rgba(235,231,218,.045)}
+.lobby-invite-code{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lobby-invite-code .room-code{margin:0 0 5px}
+.lobby-invite-code .button{margin:0}
+.lobby-invite-code .button-outline{background:transparent;color:#e8dfcd}
+.room-qr-card{display:flex;flex-direction:column;align-items:center;gap:9px;padding:10px;background:#f8f5ed;border-radius:10px}
+.room-qr-card img{display:block;width:170px;height:170px;image-rendering:auto}
+.room-qr-card span{font-size:8px;font-weight:700;letter-spacing:1.2px;color:#405448}
+@media(max-width:560px){.lobby-invite{flex-direction:column;gap:20px}.room-qr-card img{width:180px;height:180px}}
