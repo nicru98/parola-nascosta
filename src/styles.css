@@ -845,3 +845,22 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
     font-size:32px!important;
   }
 }
+
+
+/* Marchio: busta dorata con sigillo e punto interrogativo */
+.topbar .brand-mark{
+  width:42px;height:36px;flex:0 0 42px;
+  border:0;border-radius:0;
+  display:grid;place-items:center;
+  color:#d9bd88;
+}
+.topbar .brand-mark svg{
+  display:block;width:40px;height:32px;
+  fill:none;stroke:currentColor;stroke-width:1.55;
+  stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));
+}
+@media(max-width:850px){
+  .topbar .brand-mark{width:39px;height:34px;flex-basis:39px}
+  .topbar .brand-mark svg{width:37px;height:30px}
+}
