@@ -114,71 +114,9 @@ Deno.serve(async(req:Request)=>{
  }
  if(input.action==="get_game_state"){
   const roomId=String(input.roomId??"");
-  const {data:room,error}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,turn_deadline").eq("id",roomId).single();
-  if(error||!room)return json({error:"Stanza non trovata."},404);
-  const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
-  if(!membership)return json({error:"Non fai parte di questa stanza."},403);
-  const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).order("seat_no");
-  const {data:turn}=room.status==="playing" ? await admin.from("game_turns").select("id,round_no,turn_no,proposer_player_id,status,failed_attempts,deadline_at").eq("room_id",roomId).eq("round_no",room.current_round).eq("turn_no",room.current_turn).maybeSingle() : {data:null};
-  const {data:clues}=turn ? await admin.from("turn_clues").select("id,clue_text,affinity_percent,created_at").eq("turn_id",turn.id).order("created_at") : {data:[]};
-  return json({room,players:players??[],turn,clues:clues??[]});
- }
-
-
- if(input.action==="submit_clue"){
-  const turnId=String(input.turnId??""),clueText=String(input.clueText??"").trim();
-  if(!turnId||!clueText||clueText.length>280)return json({error:"L'indizio deve contenere da 1 a 280 caratteri."},400);
-  const providerUrl=Deno.env.get("SEMANTIC_API_URL"),providerKey=Deno.env.get("SEMANTIC_API_KEY");
-  if(!providerUrl||!providerKey)return json({error:"Il servizio di affinità semantica non è ancora configurato."},503);
-  const {data:turn,error:turnError}=await admin.from("game_turns").select("id,room_id,proposer_player_id,secret_choice_id,status,deadline_at").eq("id",turnId).single();
-  if(turnError||!turn)return json({error:"Turno non trovato."},404);
-  const {data:proposer}=await admin.from("room_players").select("user_id").eq("id",turn.proposer_player_id).single();
-  if(proposer?.user_id!==user.id)return json({error:"Solo il proponente può inviare indizi."},403);
-  if(turn.status!=="clue")return json({error:"Il turno non è nella fase degli indizi."},409);
-  if(turn.deadline_at&&new Date(turn.deadline_at).getTime()<=Date.now())return json({error:"Il tempo per questo turno è terminato."},409);
-  const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_options(word)").eq("id",turn.secret_choice_id).single();
-  const targetWord=(choice as any)?.word_options?.word;
-  if(choiceError||!targetWord)return json({error:"Parola segreta non disponibile."},500);
-  let providerResponse:Response;
-  try{
-   providerResponse=await fetch(providerUrl,{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${providerKey}`},body:JSON.stringify({target_word:targetWord,clue:clueText})});
-  }catch{return json({error:"Il servizio semantico non è raggiungibile."},502);}
-  if(!providerResponse.ok)return json({error:"Il servizio semantico ha restituito un errore."},502);
-  let providerData:any;try{providerData=await providerResponse.json();}catch{return json({error:"Risposta del servizio semantico non valida."},502);}
-  const affinity=Number(providerData.affinity_percent??providerData.similarity_percent);
-  if(!Number.isFinite(affinity)||affinity<0||affinity>100)return json({error:"Il servizio semantico deve restituire affinity_percent o similarity_percent tra 0 e 100."},502);
-  const {data:result,error}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:Math.round(affinity)});
-  if(error){
-   if(error.message.includes("TURN_EXPIRED"))return json({error:"Il tempo per questo turno è terminato."},409);
-   if(error.message.includes("CLUE_PHASE_CLOSED"))return json({error:"La fase degli indizi è chiusa."},409);
-   console.error("record_turn_clue failed",error.code);
-   return json({error:"Non è stato possibile registrare l'indizio."},500);
-  }
-  await admin.from("room_events").insert({room_id:turn.room_id,event_type:"clue_submitted",payload:{turnId,unlocked:result?.unlocked===true}});
-  return json({ok:true,...result});
- }
- if(input.action==="submit_answer"){
-  const turnId=String(input.turnId??""),answerText=String(input.answerText??"").trim();
-  if(!turnId||!answerText||answerText.length>120)return json({error:"La risposta deve contenere da 1 a 120 caratteri."},400);
-  const {data,error}=await admin.rpc("submit_private_answer",{p_turn_id:turnId,p_user_id:user.id,p_answer_text:answerText});
-  if(error){
-   if(error.message.includes("ANSWER_ALREADY_SUBMITTED"))return json({error:"Hai già inviato una risposta per questo tentativo."},409);
-   if(error.message.includes("PROPOSER_CANNOT_GUESS"))return json({error:"Il proponente non può rispondere al proprio turno."},403);
-   if(error.message.includes("GUESSING_NOT_OPEN"))return json({error:"I tentativi non sono ancora aperti."},409);
-   if(error.message.includes("TURN_NOT_FOUND"))return json({error:"Turno non trovato."},404);
-   console.error("submit_private_answer failed",error.code);
-   return json({error:"Non è stato possibile inviare la risposta."},500);
-  }
-  return json(data);
- }
-
-
- if(input.action==="get_game_state"){
-  const roomId=String(input.roomId??"");
   const {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,turn_deadline,host_user_id").eq("id",roomId).single();
   if(roomError||!room)return json({error:"Stanza non trovata."},404);
   const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).order("seat_no");
-  const ownPlayer=(players??[]).find((p:any)=>p.id && true);
   const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).maybeSingle();
@@ -211,10 +149,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {data:previous}=await admin.from("game_turns").select("id,round_no,turn_no,proposer_player_id,secret_choice_id,status,guess_round").eq("room_id",roomId).in("status",["revealed","expired"]).order("round_no",{ascending:false}).order("turn_no",{ascending:false}).limit(1).maybeSingle();
   if(previous){
-   const [{data:secret},{data:answers}] = await Promise.all([
-    admin.from("secret_word_choices").select("word_options(word)").eq("id",previous.secret_choice_id).single(),
-    admin.from("private_answers").select("answer_text,is_correct,player_id,guess_round").eq("turn_id",previous.id).eq("revealed_at",null).limit(0)
-   ]);
+   const {data:secret}=await admin.from("secret_word_choices").select("word_options(word)").eq("id",previous.secret_choice_id).single();
    const {data:revealedAnswers}=await admin.from("private_answers").select("answer_text,is_correct,player_id,guess_round").eq("turn_id",previous.id).not("revealed_at","is",null).order("submitted_at");
    const answerRows=revealedAnswers??[];
    const ids=[...new Set(answerRows.map((a:any)=>a.player_id))];
