@@ -864,3 +864,34 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   .topbar .brand-mark{width:39px;height:34px;flex-basis:39px}
   .topbar .brand-mark svg{width:37px;height:30px}
 }
+
+
+/* Il logo deve apparire come una vera busta, non come un riquadro */
+.topbar .brand-mark{
+  background:transparent!important;
+  box-shadow:none!important;
+  border:0!important;
+  border-radius:0!important;
+}
+.topbar .brand-mark svg{
+  width:44px;height:35px;
+  overflow:visible;
+  fill:none;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.28));
+}
+.topbar .brand-mark svg rect{
+  fill:url(#brandEnvelopeGold)!important;
+  stroke:#f4d995!important;
+}
+.topbar .brand-mark svg path:first-of-type{
+  fill:#f8dfa0!important;
+  stroke:#a9782b!important;
+}
+.topbar .brand-mark svg path:last-of-type{
+  fill:none!important;
+  stroke:#77501d!important;
+}
+.topbar .brand-mark svg circle{
+  fill:#f5e4bd!important;
+  stroke:#9b6b27!important;
+}
