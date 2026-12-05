@@ -299,3 +299,21 @@ footer{margin-top:4px}
   .entry-form-shell{width:100%;padding:0 4px}
   .entry-form-shell h2{font-size:30px}
 }
+
+
+/* Input fields: soft filled surface with a complete gold outline */
+.entry-form-shell input#displayName,
+.entry-form-shell input#roomCode {
+  padding: 0 14px;
+  background: rgba(235, 231, 218, 0.055);
+  border: 1px solid rgba(200, 168, 109, 0.38);
+  border-radius: 8px;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.entry-form-shell input#displayName:focus,
+.entry-form-shell input#roomCode:focus {
+  background: rgba(235, 231, 218, 0.09);
+  border-color: #d7b778;
+  box-shadow: 0 0 0 3px rgba(200, 168, 109, 0.12);
+}
