@@ -45,7 +45,13 @@ Deno.serve(async(req:Request)=>{
   if(error||!room)return json({error:"Stanza non trovata."},404);
   if(room.host_user_id!==user.id)return json({error:"Solo chi ha creato la stanza può avviare la selezione."},403);
   if(room.status!=="lobby")return json({error:"La selezione delle parole è già stata avviata."},409);
-  const {error:updateError}=await admin.from("rooms").update({status:"word_selection"}).eq("id",roomId);
+  const {count:playerCount,error:playersError}=await admin.from("room_players").select("id",{count:"exact",head:true}).eq("room_id",roomId);
+  if(playersError)return json({error:"Non è stato possibile verificare i giocatori."},500);
+  if((playerCount??0)<2)return json({error:"Servono almeno due giocatori per iniziare."},409);
+  const {count:wordCount,error:wordsError}=await admin.from("word_options").select("id",{count:"exact",head:true}).eq("active",true);
+  if(wordsError)return json({error:"Non è stato possibile verificare il catalogo delle parole."},500);
+  if((wordCount??0)===0)return json({error:"Il catalogo delle parole non è ancora stato caricato. La stanza resta in attesa."},409);
+  const {error:updateError}=await admin.from("rooms").update({status:"word_selection"}).eq("id",roomId).eq("status","lobby");
   if(updateError)return json({error:"Non è stato possibile avviare la selezione."},500);
   await admin.from("room_events").insert({room_id:roomId,event_type:"word_selection_started",payload:{}});
   return json({ok:true,status:"word_selection"});
