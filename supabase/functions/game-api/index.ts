@@ -115,9 +115,11 @@ Deno.serve(async(req:Request)=>{
     ownEnvelope={id:mine.id,code:String(mine.envelope_no),words:(words??[]).map((x:any)=>({id:x.word_options.id,word:x.word_options.word}))};
    } else if(!ownChoice){
     const {data:next}=await admin.from("room_players").select("id").eq("room_id",roomId).order("seat_no");
-    const alreadyAssigned=new Set((envelopeRows??[]).filter((e:any)=>e.assigned_player_id).map((e:any)=>e.assigned_player_id));
-    const firstPending=(next??[]).find((p:any)=>!alreadyAssigned.has(p.id));
-    canReserveEnvelope=firstPending?.id===membership.id;
+    const {data:choices}=await admin.from("secret_word_choices").select("player_id").eq("room_id",roomId);
+    const completed=new Set((choices??[]).map((c:any)=>c.player_id));
+    const firstPending=(next??[]).find((p:any)=>!completed.has(p.id));
+    const pendingHasEnvelope=(envelopeRows??[]).some((e:any)=>e.assigned_player_id===firstPending?.id);
+    canReserveEnvelope=firstPending?.id===membership.id&&!pendingHasEnvelope;
    }
   }
   let turn:any=null,clues:any[]=[],secretWord:string|null=null,revealed:any=null;
