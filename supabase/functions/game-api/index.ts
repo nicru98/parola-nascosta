@@ -8,7 +8,7 @@ Deno.serve(async(req:Request)=>{
  if(!url||!anonKey||!serviceKey)return json({error:"Configurazione server incompleta"},500);
  const authHeader=req.headers.get("Authorization");if(!authHeader)return json({error:"Autenticazione richiesta"},401);
  const userClient=createClient(url,anonKey,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
- const token=authHeader.replace(/^Bearer\\s+/i,"");
+ const token=authHeader.startsWith("Bearer ") ? authHeader.slice(7) : authHeader;
  const {data:{user},error:authError}=await userClient.auth.getUser(token);
  if(authError||!user)return json({error:"Sessione non valida"},401);
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
