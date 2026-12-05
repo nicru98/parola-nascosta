@@ -83,13 +83,26 @@ export default function App() {
   }, [state, now]);
 
   async function invokeAction(body: Record<string, unknown>, success?: (data: any) => void) {
-    if (!supabase || busy) return;
+    if (!supabase) { setMessage("Connessione al server non disponibile. Ricarica la pagina."); return; }
+    if (busy) { setMessage("Un'operazione è già in corso. Attendi qualche secondo."); return; }
     setBusy(true); setMessage("");
-    const { data, error } = await supabase.functions.invoke("game-api", { body });
-    if (error) setMessage(error.message || "Si è verificato un errore.");
-    else if (data?.error) setMessage(data.error);
-    else { success?.(data); await refreshState(); }
-    setBusy(false);
+    try {
+      const { data, error } = await supabase.functions.invoke("game-api", { body });
+      if (error) {
+        console.error("game-api invoke failed", error);
+        setMessage(error.message || "Il server non ha risposto. Riprova.");
+      } else if (data?.error) {
+        setMessage(data.error);
+      } else {
+        success?.(data);
+        await refreshState();
+      }
+    } catch (error) {
+      console.error("game-api request exception", error);
+      setMessage("Connessione interrotta durante l'invio. Controlla la rete e riprova.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitRoomAction(event: FormEvent) {
@@ -128,8 +141,9 @@ export default function App() {
   }
   function submitClue(event: FormEvent) {
     event.preventDefault();
-    if (!state?.turn) return;
-    void invokeAction({ action: "submit_clue", turnId: state.turn.id, clueText }, () => setClueText(""));
+    if (!state?.turn) { setMessage("Non risulta un turno attivo. Attendi l'aggiornamento della partita."); return; }
+    if (!clueText.trim()) { setMessage("Scrivi prima il tuo indizio."); return; }
+    void invokeAction({ action: "submit_clue", turnId: state.turn.id, clueText: clueText.trim() }, () => setClueText(""));
   }
   function submitAnswer(event: FormEvent) {
     event.preventDefault();
