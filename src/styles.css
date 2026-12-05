@@ -658,3 +658,124 @@ button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); bo
 }
 .envelope-title--own { justify-content: flex-start; }
 .envelope-title--own .envelope-symbol { width: 21px; height: 21px; flex-basis: 21px; }
+
+
+/* Buste fisiche color oro: niente tessere rettangolari */
+.envelope-grid--gold{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:clamp(20px,3vw,34px);
+  align-items:start;
+  margin:30px 0;
+}
+button.envelope-card--closed{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:13px;
+  min-width:0;
+  padding:0 0 8px;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  cursor:pointer;
+  animation:envelopeArrive .45s ease both;
+}
+button.envelope-card--closed:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.45)}
+.envelope-art{
+  position:relative;
+  display:block;
+  width:clamp(112px,14vw,158px);
+  aspect-ratio:1.42;
+  overflow:hidden;
+  isolation:isolate;
+  border:1px solid #e8c879;
+  border-radius:5px;
+  background:linear-gradient(145deg,#f6df9d 0%,#d4a84e 48%,#a9782b 100%);
+  box-shadow:0 10px 24px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.7);
+  transition:transform .28s ease,filter .28s ease,box-shadow .28s ease;
+}
+.envelope-art::before,.envelope-art::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+}
+.envelope-art::before{
+  z-index:1;
+  background:linear-gradient(140deg,transparent 49.4%,rgba(111,72,20,.32) 50%,transparent 50.8%),
+             linear-gradient(220deg,transparent 49.4%,rgba(255,244,204,.65) 50%,transparent 50.8%);
+}
+.envelope-art::after{
+  z-index:3;inset:5px;border:1px solid rgba(255,246,211,.45);border-radius:3px;
+}
+.envelope-number{
+  position:absolute;z-index:4;left:50%;top:51%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;min-width:36px;height:30px;padding:0 8px;
+  color:#513713;background:linear-gradient(145deg,#fff0c4,#d8b15e);
+  border:1px solid rgba(111,72,20,.42);border-radius:3px;
+  font:700 15px 'DM Sans',sans-serif;letter-spacing:1px;
+  box-shadow:0 2px 6px rgba(70,43,9,.25);
+}
+.envelope-flap{
+  position:absolute;z-index:2;left:0;right:0;top:-1px;height:62%;
+  background:linear-gradient(160deg,#f8e6b2,#d6ad5d 75%,#b98738);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  transform-origin:50% 0;
+  filter:drop-shadow(0 2px 2px rgba(79,48,9,.28));
+  transition:transform .58s cubic-bezier(.2,.72,.25,1),opacity .3s ease;
+}
+.envelope-pocket{
+  position:absolute;z-index:2;inset:0;
+  background:linear-gradient(145deg,transparent 49%,rgba(255,235,178,.48) 49.5%,transparent 50.5%),
+             linear-gradient(215deg,transparent 49%,rgba(117,75,20,.28) 49.5%,transparent 50.5%);
+  clip-path:polygon(0 40%,50% 78%,100% 40%,100% 100%,0 100%);
+}
+button.envelope-card--closed:not(:disabled):hover .envelope-art{
+  transform:translateY(-7px) rotate(-1deg) scale(1.035);
+  box-shadow:0 17px 30px rgba(0,0,0,.36),0 0 22px rgba(225,186,104,.2);
+  filter:brightness(1.07);
+}
+button.envelope-card--closed:not(:disabled):active .envelope-art{transform:translateY(-2px) scale(.98)}
+.envelope-status{
+  color:#d9bd88!important;font-size:10px!important;font-weight:700;
+  letter-spacing:1.4px;text-transform:uppercase;
+}
+.envelope-card--opened{
+  width:min(100%,490px);margin:0 auto;padding:0!important;
+  display:flex;flex-direction:column;align-items:center;gap:15px;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  animation:gameBeat .35s ease both;
+}
+.envelope-art--open{overflow:visible;animation:openEnvelope .72s .08s both}
+.envelope-art--open .envelope-flap{transform:rotateX(180deg);opacity:.2}
+.envelope-art--open .envelope-number{top:35%;opacity:0;transition:opacity .2s}
+.envelope-art--open .envelope-pocket{clip-path:polygon(0 40%,50% 78%,100% 40%,100% 100%,0 100%)}
+.opened-envelope-copy{text-align:center;width:100%}
+.opened-envelope-copy .envelope-title{color:#e5c88f;font-size:11px;letter-spacing:2px;font-weight:700}
+.opened-envelope-copy p{color:#b7c1b9!important;margin:9px 0 4px}
+.word-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin:5px 0}
+.word-options .word-option{
+  min-height:49px;margin:0;
+  animation:wordReveal .34s ease both;
+  background:linear-gradient(145deg,rgba(200,168,109,.13),rgba(200,168,109,.045));
+  border:1px solid rgba(200,168,109,.48);border-radius:5px;
+  color:#f5f0e4;font-weight:600;letter-spacing:.3px;
+}
+.word-options .word-option:hover,.word-options .word-option.selected{
+  background:linear-gradient(145deg,rgba(215,183,120,.28),rgba(200,168,109,.12));
+  border-color:#e4c47f;color:#fff4d8;
+}
+.envelope-card--opened>.button{width:100%;max-width:320px}
+@keyframes openEnvelope{
+  0%{transform:translateY(12px) scale(.94);opacity:.3}
+  45%{transform:translateY(-5px) scale(1.035)}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+@media(max-width:560px){
+  .envelope-grid--gold{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+  .envelope-art{width:min(100%,142px)}
+  .envelope-card--opened{width:100%}
+  .word-options{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .envelope-art,.envelope-flap,.envelope-card--opened,.word-options .word-option{animation:none!important;transition:none!important}
+}
