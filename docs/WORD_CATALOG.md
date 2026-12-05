@@ -1,37 +1,31 @@
-# Catalogo ufficiale delle parole
+# Catalogo delle parole
 
-Il database di Parola Nascosta è pronto a importare il catalogo, ma non contiene ancora parole. Per non alterare le regole del gioco, non è stato creato un elenco arbitrario.
+Il progetto include un pool iniziale di **343 parole comuni italiane**, senza nomi propri di persone, luoghi o marchi. Le parole sono mescolate e distribuite casualmente a ogni nuova stanza: non esistono pacchetti di buste precomposti.
 
-## Formato CSV
+## Regole di generazione
+- Viene creata una busta per ogni giocatore presente nella stanza quando l'host avvia la selezione.
+- Ogni busta contiene quattro parole diverse, estratte senza ripetizione dal pool.
+- Le parole mostrate sono specifiche della busta riservata al giocatore.
+- Le parole assegnate a una stanza non vengono riutilizzate in un'altra busta della stessa partita.
+- L'elenco iniziale può essere ampliato o corretto nel tempo.
 
-Usare un file UTF-8 con intestazione:
+## Formato per ampliare il catalogo
+
+Usare un file CSV UTF-8 con intestazione:
 
 ```csv
-envelope_code,word
+word
 ```
 
-Ogni riga rappresenta una parola selezionabile all'interno di una busta. Esempio puramente illustrativo di formato (non è un catalogo di gioco):
+Le nuove voci devono essere parole comuni, non nomi propri. Evitare duplicati e varianti ortografiche della stessa parola.
 
-```csv
-BUSTA_01,parola_di_esempio
-BUSTA_01,altra_parola_di_esempio
-BUSTA_02,terza_parola_di_esempio
-```
+Il catalogo è conservato in `public.word_options` con `envelope_code='POOL'`. Il backend assegna le parole alle buste di gioco al momento dell'avvio della selezione.
 
-## Regole
-- `envelope_code`: codice stabile della busta, non vuoto.
-- `word`: singola parola o espressione esattamente come deve apparire ai giocatori.
-- Non duplicare la stessa parola normalizzata nella stessa busta.
-- La stessa parola normalizzata non dovrebbe comparire in buste diverse se il regolamento vieta di riutilizzarla nella stessa partita.
-- Non inserire righe di intestazione ripetute.
-- Le parole vengono normalizzate dal backend per confronti e unicità; la grafia originale resta quella mostrata nel gioco.
+## Regola di scelta
+La selezione avviene in ordine di ingresso nella stanza. Ogni giocatore:
+1. aspetta il proprio turno;
+2. seleziona una busta ancora disponibile;
+3. vede le quattro parole contenute;
+4. sceglie una parola e conferma.
 
-## Importazione
-
-Quando il catalogo definitivo è disponibile, può essere importato nella tabella `public.word_options`:
-- `envelope_code`: valore CSV.
-- `word`: valore CSV.
-- `normalized_word`: forma normalizzata (minuscole, senza segni diacritici e caratteri non alfanumerici).
-- `active`: `true`.
-
-L'importazione deve essere eseguita una sola volta e verificata prima di aprire le stanze di gioco. Non usare dati dimostrativi nell'ambiente reale.
+Dal momento in cui la busta viene selezionata, non può essere cambiata né liberata. La prenotazione è persistente anche se il giocatore si disconnette e riprende quando rientra.
