@@ -1081,3 +1081,13 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   .hero--landing .landing-content{transform:translateY(calc(6vh + 14px))}
   .hero--landing .landing-tagline{margin-bottom:34px}
 }
+
+
+/* Titolo su una sola riga nella versione smartphone */
+@media(max-width:560px){
+  .hero--landing .landing-content h1{
+    white-space:nowrap;
+    font-size:clamp(29px,9.5vw,39px);
+    letter-spacing:-1.5px;
+  }
+}
