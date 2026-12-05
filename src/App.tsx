@@ -1,9 +1,25 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
-type Room = { id: string; code: string; status: string; timer_seconds: number };
-type Player = { id: string; display_name: string; seat_no: number };
+type Player = { id: string; display_name: string; seat_no: number; score: number };
+type Envelope = { code: string; words: { id: string; word: string }[] };
+type Turn = {
+  id: string; round_no: number; turn_no: number; proposer_player_id: string;
+  status: "clue" | "guessing" | "revealed" | "expired"; failed_attempts: number;
+  guess_round: number; deadline_at: string | null; myAnswerSubmitted?: boolean;
+};
+type Revealed = {
+  round: number; turn: number; word: string | null;
+  answers: { answer: string; correct: boolean; playerName: string }[];
+};
+type GameState = {
+  room: { id: string; code: string; status: string; timer_seconds: number;
+    current_round: number; current_turn: number; turn_deadline: string | null; host_user_id: string };
+  players: Player[]; isHost: boolean; ownPlayerId: string; ownChoice: { envelope_code: string; word_option_id: string } | null;
+  selectedCount: number; envelopes: Envelope[]; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
+  secretWord: string | null; revealed: Revealed | null;
+};
 type Phase = "checking" | "ready" | "missing" | "error";
 type Mode = "create" | "join";
 
@@ -13,32 +29,25 @@ export default function App() {
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
   const [timerSeconds, setTimerSeconds] = useState(180);
-  const [room, setRoom] = useState<Room | null>(null);
-  const [players, setPlayers] = useState<Player[]>([]);
+  const [room, setRoom] = useState<GameState["room"] | null>(null);
+  const [state, setState] = useState<GameState | null>(null);
+  const [selectedWord, setSelectedWord] = useState("");
+  const [clueText, setClueText] = useState("");
+  const [answerText, setAnswerText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     let alive = true;
     async function initialize() {
-      if (!isSupabaseConfigured || !supabase) {
-        if (alive) setPhase("missing");
-        return;
-      }
+      if (!isSupabaseConfigured || !supabase) { if (alive) setPhase("missing"); return; }
       const { data, error } = await supabase.auth.getSession();
-      if (error) {
-        if (alive) { setPhase("error"); setMessage(error.message); }
-        return;
-      }
+      if (error) { if (alive) { setPhase("error"); setMessage(error.message); } return; }
       if (!data.session) {
         const { error: authError } = await supabase.auth.signInAnonymously();
         if (authError) {
-          if (alive) {
-            setPhase("error");
-            setMessage(authError.message.includes("anonymous")
-              ? "L'accesso anonimo non è attivo in Supabase Auth."
-              : authError.message);
-          }
+          if (alive) { setPhase("error"); setMessage(authError.message.includes("anonymous") ? "L'accesso anonimo non è attivo in Supabase Auth." : authError.message); }
           return;
         }
       }
@@ -48,113 +57,174 @@ export default function App() {
     return () => { alive = false; };
   }, []);
 
+  const refreshState = useCallback(async () => {
+    if (!room || !supabase) return;
+    const { data, error } = await supabase.functions.invoke("game-api", { body: { action: "get_game_state", roomId: room.id } });
+    if (error) { setMessage(error.message || "Impossibile aggiornare la partita."); return; }
+    if (data?.room) setState(data as GameState);
+  }, [room]);
+
   useEffect(() => {
     if (!room || !supabase) return;
-    let alive = true;
-    const loadPlayers = async () => {
-      const { data, error } = await supabase!
-        .from("room_players")
-        .select("id,display_name,seat_no")
-        .eq("room_id", room.id)
-        .order("seat_no");
-      if (alive && !error && data) setPlayers(data as Player[]);
-    };
-    void loadPlayers();
-    const channel = supabase.channel(`room-${room.id}`)
-      .on("postgres_changes", {
-        event: "INSERT", schema: "public", table: "room_events", filter: `room_id=eq.${room.id}`,
-      }, () => { void loadPlayers(); })
-      .subscribe();
-    return () => {
-      alive = false;
-      void supabase!.removeChannel(channel);
-    };
-  }, [room]);
+    void refreshState();
+    const timer = window.setInterval(() => { void refreshState(); }, 2500);
+    return () => window.clearInterval(timer);
+  }, [room, refreshState]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const remainingSeconds = useMemo(() => {
+    const deadline = state?.turn?.deadline_at ?? state?.room.turn_deadline;
+    if (!deadline) return null;
+    return Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000));
+  }, [state, now]);
+
+  async function invokeAction(body: Record<string, unknown>, success?: (data: any) => void) {
+    if (!supabase || busy) return;
+    setBusy(true); setMessage("");
+    const { data, error } = await supabase.functions.invoke("game-api", { body });
+    if (error) setMessage(error.message || "Si è verificato un errore.");
+    else if (data?.error) setMessage(data.error);
+    else { success?.(data); await refreshState(); }
+    setBusy(false);
+  }
 
   async function submitRoomAction(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || busy) return;
     const name = displayName.trim();
     if (!name) { setMessage("Inserisci il tuo nome."); return; }
-    if (mode === "join" && !/^[a-z0-9]{6}$/i.test(roomCode.trim())) {
-      setMessage("Il codice della stanza deve contenere 6 caratteri.");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
+    if (mode === "join" && !/^[a-z0-9]{6}$/i.test(roomCode.trim())) { setMessage("Il codice deve contenere 6 caratteri."); return; }
+    if (!supabase || busy) return;
+    setBusy(true); setMessage("");
     const body = mode === "create"
       ? { action: "create_room", displayName: name, timerSeconds }
       : { action: "join_room", displayName: name, code: roomCode.trim().toUpperCase() };
     const { data, error } = await supabase.functions.invoke("game-api", { body });
     if (error) setMessage(error.message || "Non è stato possibile completare l'operazione.");
-    else if (data?.room) setRoom(data.room as Room);
-    else if (data?.error) setMessage(data.error);
-    else setMessage("Risposta inattesa dal server.");
+    else if (data?.room) setRoom(data.room as GameState["room"]);
+    else setMessage(data?.error ?? "Risposta inattesa dal server.");
     setBusy(false);
   }
 
+  function beginWordSelection() {
+    if (!room) return;
+    void invokeAction({ action: "begin_word_selection", roomId: room.id });
+  }
+  function chooseWord() {
+    if (!room || !selectedWord) return;
+    void invokeAction({ action: "choose_word", roomId: room.id, wordOptionId: selectedWord });
+    setSelectedWord("");
+  }
+  function startGame() {
+    if (!room) return;
+    void invokeAction({ action: "start_game", roomId: room.id });
+  }
+  function submitClue(event: FormEvent) {
+    event.preventDefault();
+    if (!state?.turn) return;
+    void invokeAction({ action: "submit_clue", turnId: state.turn.id, clueText }, () => setClueText(""));
+  }
+  function submitAnswer(event: FormEvent) {
+    event.preventDefault();
+    if (!state?.turn) return;
+    void invokeAction({ action: "submit_answer", turnId: state.turn.id, answerText }, () => setAnswerText(""));
+  }
+
   const labels: Record<Phase, string> = {
-    checking: "Collegamento in corso…",
-    ready: "Connessione sicura attiva",
-    missing: "Configurazione Supabase mancante",
-    error: "Accesso non disponibile",
+    checking: "Collegamento in corso…", ready: "Connessione sicura attiva",
+    missing: "Configurazione Supabase mancante", error: "Accesso non disponibile",
   };
+  const isProposer = Boolean(state?.turn && state.turn.proposer_player_id === state.ownPlayerId);
+  const proposerName = state?.players.find(p => p.id === state.turn?.proposer_player_id)?.display_name ?? "Proponente";
 
   return <main className="page-shell">
-    <header className="topbar">
-      <span className="brand-mark">PN</span><span>PAROLA NASCOSTA</span>
-      <span className="topbar-tag">MULTIPLAYER</span>
-    </header>
-    <section className="hero">
-      <div className="hero-copy">
-        <div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
-        <h1>Una parola.<br/><em>Infinite intuizioni.</em></h1>
+    <header className="topbar"><span className="brand-mark">PN</span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
+    {!room ? <section className="hero">
+      <div className="hero-copy"><div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div><h1>Una parola.<br/><em>Infinite intuizioni.</em></h1>
         <p className="lead">Ascolta gli indizi, avvicinati alla soluzione e prova a essere il primo a trovarla.</p>
         <div className={`connection connection--${phase}`}><i/>{labels[phase]}</div>
       </div>
-      <div className="game-card">
-        {room ? <div className="room-created">
-          <div className="card-kicker">LOBBY · IN ATTESA DEI GIOCATORI</div>
-          <h2>La stanza è pronta</h2>
-          <p>Condividi il codice con gli amici per farli entrare.</p>
-          <div className="room-code">{room.code}</div>
-          <div className="room-meta">Timer partita · {Math.round(room.timer_seconds / 60)} minuti</div>
-          <button className="button" onClick={() => void navigator.clipboard.writeText(room.code)}>Copia codice</button>
-          <div className="players-heading">GIOCATORI · {players.length}</div>
-          <ul className="players-list">{players.map((player) =>
-            <li key={player.id}><span className="player-dot"/>{player.display_name}{player.seat_no === 1 && <small>HOST</small>}</li>
-          )}</ul>
-          <p className="small-note">La lobby online è attiva. Le funzioni per avviare la partita e giocare i round sono in sviluppo.</p>
-        </div> : <form onSubmit={submitRoomAction}>
-          <div className="card-kicker">PRONTO A GIOCARE?</div>
-          <div className="mode-tabs">
-            <button type="button" className={mode === "create" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("create");setMessage("");}}>Crea stanza</button>
-            <button type="button" className={mode === "join" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("join");setMessage("");}}>Entra con codice</button>
-          </div>
-          <h2>{mode === "create" ? "Crea una stanza" : "Unisciti agli amici"}</h2>
-          <p className="card-description">{mode === "create" ? "Scegli il tuo nome e imposta la durata della partita." : "Inserisci il codice ricevuto e scegli il nome con cui apparirai nella lobby."}</p>
-          <label htmlFor="displayName">Il tuo nome</label>
-          <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
-          {mode === "create" ? <>
-            <label htmlFor="timer">Durata del timer</label>
-            <select id="timer" value={timerSeconds} onChange={e=>setTimerSeconds(Number(e.target.value))} disabled={phase !== "ready" || busy}>
-              <option value={60}>1 minuto</option><option value={120}>2 minuti</option><option value={180}>3 minuti</option><option value={240}>4 minuti</option><option value={300}>5 minuti</option>
-            </select>
-          </> : <>
-            <label htmlFor="roomCode">Codice stanza</label>
-            <input id="roomCode" maxLength={6} autoCapitalize="characters" placeholder="ES. A4K9Q2" value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} disabled={phase !== "ready" || busy}/>
-          </>}
-          {message && <div className="form-message" role="alert">{message}</div>}
-          <button className="button" type="submit" disabled={phase !== "ready" || busy}>{busy ? "Attendi…" : mode === "create" ? "Crea stanza" : "Entra nella stanza"} →</button>
-          <div className="privacy-note">◇ Parole segrete e risposte restano protette sul server.</div>
-        </form>}
+      <div className="game-card"><form onSubmit={submitRoomAction}>
+        <div className="card-kicker">PRONTO A GIOCARE?</div>
+        <div className="mode-tabs">
+          <button type="button" className={mode === "create" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("create");setMessage("");}}>Crea stanza</button>
+          <button type="button" className={mode === "join" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("join");setMessage("");}}>Entra con codice</button>
+        </div>
+        <h2>{mode === "create" ? "Crea una stanza" : "Unisciti agli amici"}</h2>
+        <p className="card-description">{mode === "create" ? "Scegli il tuo nome e imposta la durata della partita." : "Inserisci il codice ricevuto per entrare nella lobby."}</p>
+        <label htmlFor="displayName">Il tuo nome</label>
+        <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
+        {mode === "create" ? <>
+          <label htmlFor="timer">Durata del timer</label>
+          <select id="timer" value={timerSeconds} onChange={e=>setTimerSeconds(Number(e.target.value))} disabled={phase !== "ready" || busy}>
+            <option value={60}>1 minuto</option><option value={120}>2 minuti</option><option value={180}>3 minuti</option><option value={240}>4 minuti</option><option value={300}>5 minuti</option>
+          </select>
+        </> : <>
+          <label htmlFor="roomCode">Codice stanza</label>
+          <input id="roomCode" maxLength={6} placeholder="ES. A4K9Q2" value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} disabled={phase !== "ready" || busy}/>
+        </>}
+        {message && <div className="form-message" role="alert">{message}</div>}
+        <button className="button" type="submit" disabled={phase !== "ready" || busy}>{busy ? "Attendi…" : mode === "create" ? "Crea stanza" : "Entra nella stanza"} →</button>
+        <div className="privacy-note">◇ Parole segrete e risposte restano protette sul server.</div>
+      </form></div>
+    </section> : <section className="room-workspace">
+      <div className="room-heading">
+        <div><div className="eyebrow">STANZA · {room.code}</div><h1>{state?.room.status === "playing" ? "La partita è iniziata" : state?.room.status === "finished" ? "Partita conclusa" : "La tua squadra"}</h1></div>
+        <div className="room-code-mini">{room.code}</div>
       </div>
-    </section>
-    <section className="how-it-works">
-      <div><span className="step-number">01</span><h3>Entra in partita</h3><p>Crea una stanza e invita chi vuoi con un semplice codice.</p></div>
-      <div><span className="step-number">02</span><h3>Segui gli indizi</h3><p>Ogni indizio ti avvicina alla parola nascosta.</p></div>
-      <div><span className="step-number">03</span><h3>Indovina insieme</h3><p>Invia la tua risposta in segreto e scopri il risultato con tutti.</p></div>
-    </section>
+      {message && <div className="form-message workspace-message" role="alert">{message}</div>}
+      {state && <div className="workspace-grid">
+        <aside className="sidebar-card">
+          <div className="card-kicker">CLASSIFICA</div>
+          {state.players.slice().sort((a,b)=>b.score-a.score || a.seat_no-b.seat_no).map((player,index)=>
+            <div className="score-row" key={player.id}><span className="rank">{index+1}</span><span>{player.display_name}{player.id===state.ownPlayerId && <small> · TU</small>}</span><strong>{player.score}</strong></div>
+          )}
+          <div className="sidebar-foot">{state.players.length} giocatori · {Math.round(state.room.timer_seconds/60)} min</div>
+        </aside>
+        <div className="stage-card">
+          {state.room.status === "lobby" && <>
+            <div className="card-kicker">LOBBY · IN ATTESA</div><h2>Invita i tuoi amici</h2>
+            <p>Condividi il codice e attendi che tutti entrino nella stanza.</p>
+            <div className="room-code">{room.code}</div>
+            <button className="button button-narrow" onClick={()=>void navigator.clipboard.writeText(room.code)}>Copia codice</button>
+            <div className="players-heading">GIOCATORI · {state.players.length}</div>
+            <ul className="players-list">{state.players.map(p=><li key={p.id}><span className="player-dot"/>{p.display_name}{p.seat_no===1&&<small>HOST</small>}</li>)}</ul>
+            {state.isHost && <button className="button" disabled={busy || state.players.length<2} onClick={beginWordSelection}>Avvia scelta delle parole →</button>}
+            {state.players.length<2 && <p className="small-note">Serve almeno un altro giocatore per iniziare.</p>}
+          </>}
+          {state.room.status === "word_selection" && <>
+            <div className="card-kicker">FASE 1 · SCELTA SEGRETA</div><h2>Scegli la tua parola</h2>
+            <p>Ogni giocatore sceglie una busta e una parola. Una parola scelta non sarà disponibile agli altri.</p>
+            {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola è custodita in segreto.</small></div></div> :
+              <div className="envelope-grid">{state.envelopes.map(envelope=><div className="envelope-card" key={envelope.code}>
+                <div className="envelope-title">BUSTA {envelope.code}</div>
+                {envelope.words.map(word=><button type="button" key={word.id} className={selectedWord===word.id?"word-option selected":"word-option"} onClick={()=>setSelectedWord(word.id)}>{word.word}</button>)}
+              </div>)}</div>}
+            <div className="selection-progress">{state.selectedCount} / {state.players.length} giocatori hanno scelto</div>
+            {!state.ownChoice && <button className="button" disabled={!selectedWord||busy} onClick={chooseWord}>Conferma parola</button>}
+            {state.isHost && <button className="button button-secondary" disabled={busy||state.players.length<2||state.selectedCount!==state.players.length} onClick={startGame}>Tutti pronti · Inizia la partita →</button>}
+            {state.envelopes.length===0 && !state.ownChoice && <p className="form-message">Il catalogo delle buste e delle parole non è ancora stato caricato.</p>}
+          </>}
+          {state.room.status === "playing" && state.turn && <>
+            <div className="game-status-line"><div className="card-kicker">ROUND {state.turn.round_no} · TURNO {state.turn.turn_no}</div><div className="countdown">{remainingSeconds===null?"—":`${Math.floor(remainingSeconds/60).toString().padStart(2,"0")}:${(remainingSeconds%60).toString().padStart(2,"0")}`}</div></div>
+            <h2>{isProposer?"Sei il proponente":`${proposerName} sta dando gli indizi`}</h2>
+            {isProposer && state.secretWord && <div className="secret-word"><small>LA TUA PAROLA SEGRETA</small><strong>{state.secretWord}</strong></div>}
+            <div className="clue-feed">{state.clues.map((clue,index)=><div className="clue-item" key={clue.id}><span>INDIZIO {index+1}</span><p>{clue.clue_text}</p>{clue.affinity_percent!==null&&<small>Affinità: {clue.affinity_percent}%</small>}</div>)}</div>
+            {isProposer && state.turn.status==="clue" && <form className="game-form" onSubmit={submitClue}><label htmlFor="clueText">Scrivi un indizio</label><textarea id="clueText" maxLength={280} value={clueText} onChange={e=>setClueText(e.target.value)} placeholder="Quale indizio può avvicinare gli altri alla parola?" /><button className="button" disabled={busy||!clueText.trim()}>Invia indizio</button><small>Il tentativo si sblocca quando il servizio semantico conferma almeno il 95% di affinità.</small></form>}
+            {!isProposer && state.turn.status==="clue" && <div className="waiting-panel">In attesa di un indizio che raggiunga la soglia del 95%…</div>}
+            {state.turn.status==="guessing" && (isProposer ? <div className="waiting-panel">Gli altri giocatori stanno inviando le risposte in segreto.</div> :
+              state.turn.myAnswerSubmitted ? <div className="selection-confirmed"><span>✓</span><div><strong>Risposta inviata</strong><small>Resterà segreta fino alla rivelazione simultanea.</small></div></div> :
+              <form className="game-form" onSubmit={submitAnswer}><label htmlFor="answerText">Qual è la parola?</label><input id="answerText" maxLength={120} value={answerText} onChange={e=>setAnswerText(e.target.value)} placeholder="Scrivi la tua risposta…" /><button className="button" disabled={busy||!answerText.trim()}>Invia risposta segreta</button></form>)}
+            {state.revealed && <div className="reveal-panel"><div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
+          </>}
+          {state.room.status === "finished" && <><div className="card-kicker">FINE PARTITA</div><h2>La classifica finale</h2><p>La partita è terminata. Ecco il punteggio complessivo.</p>{state.players.slice().sort((a,b)=>b.score-a.score).map((p,i)=><div className="score-row" key={p.id}><span className="rank">{i+1}</span><span>{p.display_name}</span><strong>{p.score}</strong></div>)}</>}
+        </div>
+      </div>}
+      {!state && <div className="stage-card"><p>Caricamento della lobby…</p></div>}
+    </section>}
     <footer>PAROLA NASCOSTA <span>·</span> MVP ONLINE</footer>
   </main>;
 }
