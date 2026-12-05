@@ -427,3 +427,57 @@ button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); bo
 .stage-card .button-secondary { background:#c5a46d;color:#172321; }
 .stage-card .button-secondary:hover { background:#d7b87f; }
 .stage-card .small-note { color:#b7c1b9!important; }
+
+
+/* Schermata finale: podio, classifica e roast personalizzato */
+.workspace-grid--finished{grid-template-columns:minmax(0,1fr)}
+.workspace-grid--finished .stage-card{min-height:0}
+.final-screen{max-width:900px;margin:0 auto}
+.final-heading{text-align:center;padding:8px 0 24px}
+.final-heading h2{font-size:clamp(34px,5vw,48px);margin:10px 0}
+.final-heading>p{margin:0;color:#b7c1b9;font-size:13px}
+.personal-result{margin:8px 0 34px;padding:21px 24px;border:1px solid rgba(215,183,120,.58);border-radius:12px;background:linear-gradient(120deg,rgba(200,168,109,.17),rgba(200,168,109,.045))}
+.personal-result-kicker,.podium-title,.full-ranking-title{font-size:10px;font-weight:700;letter-spacing:2px;color:#d9bd88}
+.personal-result-main{display:flex;align-items:center;gap:15px;margin-top:12px}
+.personal-result-main>strong:first-child{font:700 40px 'Playfair Display',Georgia,serif;color:#f0d7a4}
+.personal-result-main>div{display:flex;flex-direction:column;gap:4px}
+.personal-result-main>div b{font-size:17px}
+.personal-result-main>div span{font-size:11px;color:#b7c1b9}
+.personal-result-main .personal-score{margin-left:auto;font-size:25px;color:#f0d7a4}
+.personal-score small{font-size:9px;letter-spacing:1px}
+.personal-roast{margin:14px 0 0;padding-top:13px;border-top:1px solid rgba(200,168,109,.2);font:italic 16px 'Playfair Display',Georgia,serif;color:#f0d7a4}
+.podium-title,.full-ranking-title{text-align:center;margin:0 0 16px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:end;margin-bottom:35px}
+.podium-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px;padding:18px 10px 16px;text-align:center;border:1px solid rgba(200,168,109,.28);border-radius:11px;background:rgba(235,231,218,.055)}
+.podium-card--1{min-height:190px;order:2;border-color:#d6b66f;background:linear-gradient(160deg,rgba(200,168,109,.22),rgba(200,168,109,.06))}
+.podium-card--2{order:1;border-color:#aeb8b5}
+.podium-card--3{order:3;border-color:#ad805e}
+.podium-card.is-mine{box-shadow:0 0 0 2px rgba(240,215,164,.3),0 12px 30px rgba(0,0,0,.15)}
+.podium-medal{font-size:27px;color:#f0d7a4;margin-bottom:6px}
+.podium-card--2 .podium-medal{color:#c5cfcc}.podium-card--3 .podium-medal{color:#d39a72}
+.podium-position{font-size:9px;letter-spacing:1.5px;color:#d2b37b;margin-bottom:8px}
+.podium-card>strong{font-size:15px;overflow-wrap:anywhere}
+.podium-card>span{font-size:11px;color:#b7c1b9;margin-top:5px}
+.podium-card>small{font-size:8px;letter-spacing:1.4px;color:#f0d7a4;margin-top:8px}
+.full-ranking-title{margin-top:12px}
+.final-ranking{border:1px solid rgba(200,168,109,.2);border-radius:10px;overflow:hidden}
+.final-ranking-row{display:flex;align-items:center;gap:13px;padding:13px 16px;border-bottom:1px solid rgba(200,168,109,.15)}
+.final-ranking-row:last-child{border-bottom:0}
+.final-ranking-row.is-mine{background:rgba(200,168,109,.14);box-shadow:inset 3px 0 #d7b778}
+.final-rank{display:grid;place-items:center;flex:0 0 29px;height:29px;border-radius:50%;background:rgba(200,168,109,.13);color:#e5c88f;font-weight:700;font-size:12px}
+.final-player{display:flex;flex-direction:column;gap:4px;min-width:0}
+.final-player>strong{font-size:13px}
+.final-player>strong small{color:#e2c68f;font-size:9px}
+.final-player>em{font-size:11px;font-style:italic;color:#aebbb2}
+.final-score{margin-left:auto;color:#f0d7a4;font-size:16px}
+@media(max-width:600px){
+ .personal-result{padding:17px}
+ .personal-result-main>strong:first-child{font-size:34px}
+ .podium{gap:7px}
+ .podium-card{padding:14px 6px;min-height:138px}
+ .podium-card--1{min-height:166px}
+ .podium-card>strong{font-size:12px}
+ .podium-card>span{font-size:10px}
+ .final-ranking-row{padding:12px 10px;gap:9px}
+ .final-player>em{font-size:10px}
+}
