@@ -1049,3 +1049,19 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
     padding:16px 8px;
   }
 }
+
+
+/* Sottotitolo sotto il titolo principale della landing */
+.hero--landing .landing-tagline{
+  order:2;
+  margin: -12px 0 26px;
+  font-size: clamp(9px,1vw,11px);
+  letter-spacing: 2px;
+  line-height: 1.5;
+  color:#f1dba9;
+}
+.hero--landing .landing-content h1{order:1}
+.hero--landing .landing-actions{order:3}
+@media(max-width:560px){
+  .hero--landing .landing-tagline{margin:-8px 0 22px;font-size:9px;letter-spacing:1.6px}
+}
