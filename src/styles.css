@@ -8,3 +8,63 @@
 .players-list li{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #ddd9ce;font-size:13px;color:#25332d}
 .player-dot{width:7px;height:7px;border-radius:50%;background:#79a98a}
 .players-list small{margin-left:auto;font-size:9px;letter-spacing:1px;color:#9a865f}
+
+.room-workspace{padding:62px 0 90px}
+.room-heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px}
+.room-heading h1{font:600 clamp(38px,5vw,58px)/1.08 'Playfair Display',Georgia,serif;margin:13px 0 0}
+.room-code-mini{border:1px solid #c8a86d;color:#e3c78f;padding:12px 18px;font-weight:700;letter-spacing:4px;font-size:17px}
+.workspace-grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start}
+.sidebar-card,.stage-card{background:#f2eee4;color:#172321;border-radius:4px;padding:28px}
+.stage-card{min-height:440px;padding:34px}
+.stage-card h2{font:600 32px 'Playfair Display',Georgia,serif;margin:12px 0}
+.stage-card>p{font-size:13px;color:#66736b;line-height:1.65}
+.score-row{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid #ddd9ce;font-size:12px;color:#26352e}
+.score-row strong{margin-left:auto;font-size:16px}
+.score-row small{font-size:9px;color:#9a865f}
+.rank{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e5e0d4;color:#756748;font-size:10px;font-weight:700}
+.sidebar-foot{margin-top:20px;font-size:10px;color:#7a847d}
+.button-narrow{max-width:230px}
+.button-secondary{background:#c5a46d;color:#172321}
+.button-secondary:hover{background:#d7b87f}
+.selection-progress{font-size:11px;color:#718077;margin-top:22px}
+.players-heading{margin:28px 0 8px;font-size:10px;letter-spacing:1.6px;font-weight:700;color:#778179}
+.players-list{list-style:none;padding:0;margin:0}
+.players-list li{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #ddd9ce;font-size:13px;color:#25332d}
+.player-dot{width:7px;height:7px;border-radius:50%;background:#79a98a}
+.players-list small{margin-left:auto;font-size:9px;letter-spacing:1px;color:#9a865f}
+.envelope-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:22px}
+.envelope-card{padding:16px;background:#e8e3d8;border:1px solid #d8d1c3;border-radius:3px}
+.envelope-title{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#9a8050;margin-bottom:11px}
+.word-option{display:block;width:100%;padding:10px;margin-top:7px;text-align:left;background:#fffefa;border:1px solid #d7d2c7;border-radius:3px;color:#24342d;font:500 12px 'DM Sans',sans-serif;cursor:pointer}
+.word-option:hover,.word-option.selected{border-color:#b08f55;background:#f5edda}
+.selection-confirmed{display:flex;align-items:center;gap:13px;padding:16px;background:#e2eadf;border:1px solid #c6d6c1;border-radius:3px;margin:22px 0}
+.selection-confirmed>span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#789b78;color:white}
+.selection-confirmed strong,.selection-confirmed small{display:block}
+.selection-confirmed strong{font-size:13px;color:#2e4938}
+.selection-confirmed small{font-size:11px;color:#617664;margin-top:3px}
+.game-status-line{display:flex;justify-content:space-between;align-items:center}
+.countdown{font-size:22px;font-weight:700;letter-spacing:1px;color:#8e7448}
+.secret-word{padding:16px 18px;background:#e6dfce;border-left:3px solid #c8a86d;margin:22px 0}
+.secret-word small,.secret-word strong{display:block}
+.secret-word small{font-size:9px;letter-spacing:1.5px;color:#8a7858}
+.secret-word strong{font:600 24px 'Playfair Display',Georgia,serif;margin-top:5px}
+.clue-feed{margin:22px 0}
+.clue-item{padding:14px 0;border-bottom:1px solid #ddd9ce}
+.clue-item>span{font-size:9px;letter-spacing:1.4px;color:#9b8559;font-weight:700}
+.clue-item p{font-size:14px;margin:6px 0;color:#24332d}
+.clue-item small{font-size:10px;color:#899189}
+.game-form{border-top:1px solid #ddd9ce;padding-top:22px;margin-top:24px}
+.game-form label{display:block;font-size:11px;font-weight:700;margin-bottom:8px;color:#34413b}
+.game-form textarea,.game-form input{width:100%;border:1px solid #d6d4c9;background:#fffefa;border-radius:3px;padding:13px;font:inherit;font-size:13px;color:#24312d;resize:vertical}
+.game-form textarea{min-height:88px}
+.game-form small{display:block;margin-top:12px;color:#79847c;font-size:10px;line-height:1.5}
+.waiting-panel{padding:18px;background:#e8e3d8;color:#657169;font-size:12px;line-height:1.6;border-radius:3px;margin:22px 0}
+.reveal-panel{margin-top:28px;padding:20px;background:#e7e2d7;border-radius:3px}
+.revealed-word{display:block;font:600 27px 'Playfair Display',Georgia,serif;color:#254437;margin:10px 0 15px}
+.answer-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #d4cec1;font-size:11px}
+.answer-row strong{font-size:12px}
+.answer-row em{font-size:9px;font-style:normal;font-weight:700;letter-spacing:.7px}
+.correct{color:#3f8053}.wrong{color:#a75d4e}
+.workspace-message{margin-bottom:20px}
+@media(max-width:850px){.workspace-grid{grid-template-columns:1fr}.sidebar-card{order:2}.stage-card{order:1}.room-workspace{padding:45px 0 60px}}
+@media(max-width:560px){.room-heading{align-items:flex-start;gap:14px}.room-code-mini{font-size:13px;padding:10px;letter-spacing:2px}.stage-card,.sidebar-card{padding:23px 19px}.envelope-grid{grid-template-columns:1fr}.answer-row{grid-template-columns:1fr auto}.answer-row strong{grid-column:1}.answer-row em{grid-column:2;grid-row:1/3}}
