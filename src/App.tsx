@@ -266,14 +266,16 @@ export default function App() {
             <div className="card-kicker">ROUND {state.room.current_round===2?2:1} · SCELTA SEGRETA</div><h2>{state.room.current_round===2?"Nuovo round, nuova busta":"Scegli la tua busta"}</h2>
             <p>{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla."}</p>
             {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola per questo round è custodita in segreto. La scelta è definitiva.</small></div></div> :
-              state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card">
-                <div className="envelope-title envelope-title--own">LA TUA <svg className="envelope-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><span>{state.ownEnvelope.code}</span></div>
-                <p>Queste sono le quattro parole disponibili. Scegline una: la busta è definitiva.</p>
-                {state.ownEnvelope.words.map(word=><button type="button" key={word.id} className={selectedWord===word.id?"word-option selected":"word-option"} onClick={()=>setSelectedWord(word.id)}>{word.word}</button>)}
+              state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card envelope-card--opened">
+                <div className="envelope-art envelope-art--open" aria-hidden="true"><span className="envelope-number">{state.ownEnvelope.code}</span><span className="envelope-flap"/><span className="envelope-pocket"/></div>
+                <div className="opened-envelope-copy"><div className="envelope-title envelope-title--own">LA TUA BUSTA · {state.ownEnvelope.code}</div>
+                <p>La busta si è aperta. Scegli una delle quattro parole: la scelta è definitiva.</p></div>
+                <div className="word-options">{state.ownEnvelope.words.map((word,index)=><button type="button" key={word.id} style={{animationDelay:`${.32+index*.1}s`}} className={selectedWord===word.id?"word-option selected":"word-option"} onClick={()=>setSelectedWord(word.id)}>{word.word}</button>)}</div>
                 <button className="button" disabled={!selectedWord||busy} onClick={chooseWord}>Conferma parola</button>
               </div></div> :
-                <div className="envelope-grid">{state.envelopes.map(envelope=><button type="button" className="envelope-card" key={envelope.id} disabled={!envelope.available||!state.canReserveEnvelope||busy} onClick={()=>reserveEnvelope(envelope.id)}>
-                  <div className="envelope-title"><svg className="envelope-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><span>{envelope.code}</span></div><span>{envelope.available?"Disponibile":"Già scelta"}</span>
+                <div className="envelope-grid envelope-grid--gold">{state.envelopes.map((envelope,index)=><button type="button" className="envelope-card envelope-card--closed" style={{animationDelay:`${index*.055}s`}} key={envelope.id} disabled={!envelope.available||!state.canReserveEnvelope||busy} onClick={()=>reserveEnvelope(envelope.id)}>
+                  <span className="envelope-art" aria-hidden="true"><span className="envelope-number">{envelope.code}</span><span className="envelope-flap"/><span className="envelope-pocket"/></span>
+                  <span className="envelope-status">{envelope.available?"Scegli questa busta":"Già scelta"}</span>
                 </button>)}</div>}
             {!state.ownEnvelope && !state.ownChoice && !state.canReserveEnvelope && <p className="small-note">Attendi che il giocatore precedente completi la propria scelta.</p>}
             <div className="selection-progress">{state.selectedCount} / {state.players.length} giocatori hanno scelto</div>
