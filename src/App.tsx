@@ -215,9 +215,9 @@ export default function App() {
           </>}
 
           {state.room.status === "word_selection" && <>
-            <div className="card-kicker">FASE 1 · SCELTA SEGRETA</div><h2>Scegli la tua busta</h2>
-            <p>Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla.</p>
-            {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola è custodita in segreto. La busta non può essere cambiata.</small></div></div> :
+            <div className="card-kicker">ROUND {state.room.current_round===2?2:1} · SCELTA SEGRETA</div><h2>{state.room.current_round===2?"Nuovo round, nuova busta":"Scegli la tua busta"}</h2>
+            <p>{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla."}</p>
+            {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola per questo round è custodita in segreto. La scelta è definitiva.</small></div></div> :
               state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card">
                 <div className="envelope-title">LA TUA BUSTA · {state.ownEnvelope.code}</div>
                 <p>Queste sono le quattro parole disponibili. Scegline una: la busta è definitiva.</p>
