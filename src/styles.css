@@ -593,3 +593,47 @@ button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); bo
   .entry-form-shell { padding: 0 8px; }
   .lobby-invite { padding: 20px 0; }
 }
+
+
+/* Micro-animazioni leggere: apertura buste e passaggio degli indizi */
+@keyframes envelopeArrive {
+  0% { opacity: 0; transform: translateY(12px) scale(.985); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.005); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes wordReveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gameBeat {
+  0% { opacity: 0; transform: translateY(9px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.envelope-grid > .envelope-card {
+  animation: envelopeArrive .38s cubic-bezier(.2,.7,.25,1) both;
+}
+.envelope-grid > .envelope-card:nth-child(2) { animation-delay: .045s; }
+.envelope-grid > .envelope-card:nth-child(3) { animation-delay: .09s; }
+.envelope-grid > .envelope-card:nth-child(4) { animation-delay: .135s; }
+.envelope-grid > .envelope-card:nth-child(5) { animation-delay: .18s; }
+.envelope-grid > .envelope-card:nth-child(6) { animation-delay: .225s; }
+.envelope-grid > .envelope-card:nth-child(7) { animation-delay: .27s; }
+.envelope-grid > .envelope-card:nth-child(8) { animation-delay: .315s; }
+.envelope-grid > .envelope-card:has(.word-option) {
+  animation: envelopeArrive .42s cubic-bezier(.2,.7,.25,1) both;
+}
+.envelope-grid > .envelope-card:has(.word-option) .word-option {
+  animation: wordReveal .28s ease-out both;
+}
+.envelope-grid > .envelope-card:has(.word-option) .word-option:nth-of-type(1) { animation-delay: .12s; }
+.envelope-grid > .envelope-card:has(.word-option) .word-option:nth-of-type(2) { animation-delay: .2s; }
+.envelope-grid > .envelope-card:has(.word-option) .word-option:nth-of-type(3) { animation-delay: .28s; }
+.envelope-grid > .envelope-card:has(.word-option) .word-option:nth-of-type(4) { animation-delay: .36s; }
+.clue-item { animation: gameBeat .3s ease-out both; }
+.reveal-panel { animation: gameBeat .42s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .envelope-grid > .envelope-card,
+  .envelope-grid > .envelope-card:has(.word-option) .word-option,
+  .clue-item,
+  .reveal-panel { animation: none !important; }
+}
