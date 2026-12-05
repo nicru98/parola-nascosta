@@ -1091,3 +1091,9 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
     letter-spacing:-1.5px;
   }
 }
+
+
+/* Su smartphone abbassa insieme titolo, sottotitolo e pulsanti mantenendo invariati gli spazi */
+@media(max-width:560px){
+  .hero--landing .landing-content{transform:translateY(calc(6vh + 24px))}
+}
