@@ -172,5 +172,58 @@ Deno.serve(async(req:Request)=>{
   return json(data);
  }
 
+
+ if(input.action==="get_game_state"){
+  const roomId=String(input.roomId??"");
+  const {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,turn_deadline,host_user_id").eq("id",roomId).single();
+  if(roomError||!room)return json({error:"Stanza non trovata."},404);
+  const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).order("seat_no");
+  const ownPlayer=(players??[]).find((p:any)=>p.id && true);
+  const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
+  if(!membership)return json({error:"Non fai parte di questa stanza."},403);
+  const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).maybeSingle();
+  const {count:selectedCount}=await admin.from("secret_word_choices").select("id",{count:"exact",head:true}).eq("room_id",roomId);
+  let envelopes:any[]=[];
+  if(room.status==="word_selection"){
+   const {data:options}=await admin.from("word_options").select("id,envelope_code,word").eq("active",true).order("envelope_code").order("word");
+   const {data:used}=await admin.from("secret_word_choices").select("normalized_word").eq("room_id",roomId);
+   const usedWords=new Set((used??[]).map((x:any)=>x.normalized_word));
+   envelopes=Object.values((options??[]).reduce((acc:Record<string,{code:string;words:{id:string;word:string}[]}>,option:any)=>{
+    if(!usedWords.has(option.word.toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,""))){
+     acc[option.envelope_code]??={code:option.envelope_code,words:[]};
+     acc[option.envelope_code].words.push({id:option.id,word:option.word});
+    }
+    return acc;
+   },{}));
+  }
+  let turn:any=null,clues:any[]=[],secretWord:string|null=null,revealed:any=null;
+  if(room.status==="playing"){
+   const {data:activeTurn}=await admin.from("game_turns").select("id,round_no,turn_no,proposer_player_id,status,failed_attempts,guess_round,deadline_at,secret_choice_id").eq("room_id",roomId).eq("round_no",room.current_round).eq("turn_no",room.current_turn).maybeSingle();
+   turn=activeTurn;
+   if(turn){
+    const {data:clueRows}=await admin.from("turn_clues").select("id,clue_text,affinity_percent,guess_round,created_at").eq("turn_id",turn.id).eq("guess_round",turn.guess_round).order("created_at");
+    clues=clueRows??[];
+    if(turn.proposer_player_id===membership.id){
+     const {data:secret}=await admin.from("secret_word_choices").select("word_options(word)").eq("id",turn.secret_choice_id).single();
+     secretWord=(secret as any)?.word_options?.word??null;
+    }
+   }
+  }
+  const {data:previous}=await admin.from("game_turns").select("id,round_no,turn_no,proposer_player_id,secret_choice_id,status,guess_round").eq("room_id",roomId).in("status",["revealed","expired"]).order("round_no",{ascending:false}).order("turn_no",{ascending:false}).limit(1).maybeSingle();
+  if(previous){
+   const [{data:secret},{data:answers}] = await Promise.all([
+    admin.from("secret_word_choices").select("word_options(word)").eq("id",previous.secret_choice_id).single(),
+    admin.from("private_answers").select("answer_text,is_correct,player_id,guess_round").eq("turn_id",previous.id).eq("revealed_at",null).limit(0)
+   ]);
+   const {data:revealedAnswers}=await admin.from("private_answers").select("answer_text,is_correct,player_id,guess_round").eq("turn_id",previous.id).not("revealed_at","is",null).order("submitted_at");
+   const answerRows=revealedAnswers??[];
+   const ids=[...new Set(answerRows.map((a:any)=>a.player_id))];
+   const {data:answerPlayers}=ids.length?await admin.from("room_players").select("id,display_name").in("id",ids):{data:[]};
+   const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
+   revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
+  }
+  return json({room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
+ }
+
  return json({error:"Azione non ancora implementata",action:input.action??null},501);
 });
