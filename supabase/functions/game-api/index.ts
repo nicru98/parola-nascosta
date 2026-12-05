@@ -8,7 +8,7 @@ Deno.serve(async(req:Request)=>{
  if(!url||!anonKey||!serviceKey)return json({error:"Configurazione server incompleta"},500);
  const authHeader=req.headers.get("Authorization");if(!authHeader)return json({error:"Autenticazione richiesta"},401);
  const userClient=createClient(url,anonKey,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
- const token=authHeader.replace(/^Bearer\s+/i,"");
+ const token=authHeader.replace(/^Bearer\\s+/i,"");
  const {data:{user},error:authError}=await userClient.auth.getUser(token);
  if(authError||!user)return json({error:"Sessione non valida"},401);
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -24,6 +24,19 @@ Deno.serve(async(req:Request)=>{
   if(playerError){await admin.from("rooms").delete().eq("id",room.id);console.error("room player insert failed",playerError.code);return json({error:"Non è stato possibile aggiungere il giocatore alla stanza."},500)}
   await admin.from("room_events").insert({room_id:room.id,event_type:"room_created",payload:{code:room.code,displayName}});
   return json({room});
+ }
+ if(input.action==="join_room"){
+  const code=String(input.code??"").trim().toUpperCase(),displayName=String(input.displayName??"").trim().slice(0,24);
+  if(!/^[A-Z0-9]{6}$/.test(code))return json({error:"Inserisci un codice stanza valido di 6 caratteri."},400);
+  if(!displayName)return json({error:"Inserisci il tuo nome."},400);
+  const {data,error}=await admin.rpc("join_room_by_code",{p_code:code,p_user_id:user.id,p_display_name:displayName});
+  if(error){
+   if(error.message.includes("ROOM_NOT_FOUND_OR_CLOSED"))return json({error:"Stanza non trovata oppure partita già iniziata."},404);
+   if(error.message.includes("DISPLAY_NAME_REQUIRED"))return json({error:"Inserisci il tuo nome."},400);
+   console.error("join_room failed",error.code);
+   return json({error:"Non è stato possibile entrare nella stanza."},500);
+  }
+  return json(data);
  }
  return json({error:"Azione non ancora implementata",action:input.action??null},501);
 });
