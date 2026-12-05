@@ -166,3 +166,31 @@ footer{margin-top:4px}
   .landing-actions .button{flex:auto}
   .hero--form{padding-top:35px}
 }
+
+
+/* Form di accesso coerente con la landing scura */
+.hero--form .game-card{
+  color:#f5f2ea;
+  background:linear-gradient(145deg,rgba(35,57,49,.96),rgba(22,39,35,.97));
+  border:1px solid rgba(200,168,109,.28);
+  box-shadow:0 22px 65px rgba(0,0,0,.28);
+}
+.hero--form .game-card h2{color:#f5f2ea}
+.hero--form .game-card .card-description{color:#b7c1b9}
+.hero--form .game-card label{color:#e0d7c5}
+.hero--form .game-card input,
+.hero--form .game-card select{
+  color:#f5f2ea;
+  background:rgba(9,22,19,.52);
+  border:1px solid rgba(218,204,174,.25);
+}
+.hero--form .game-card input::placeholder{color:#9eaaa2}
+.hero--form .game-card input:focus,
+.hero--form .game-card select:focus{
+  border-color:#c8a86d;
+  box-shadow:0 0 0 3px rgba(200,168,109,.13);
+}
+.hero--form .game-card .back-button{color:#c8b994}
+.hero--form .game-card .privacy-note{color:#aab8ae}
+.hero--form .game-card .connection{color:#b7c1b9}
+.hero--form .game-card .form-message{background:rgba(153,76,62,.2);color:#ffd4ca;border:1px solid rgba(209,124,112,.25)}
