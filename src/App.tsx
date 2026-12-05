@@ -125,7 +125,7 @@ export default function App() {
             <li key={player.id}><span className="player-dot"/>{player.display_name}{player.seat_no === 1 && <small>HOST</small>}</li>
           )}</ul>
           <p className="small-note">La lobby online è attiva. Le funzioni per avviare la partita e giocare i round sono in sviluppo.</p>
-        </div> : <form onSubmit={submitRoom}>
+        </div> : <form onSubmit={submitRoomAction}>
           <div className="card-kicker">PRONTO A GIOCARE?</div>
           <div className="mode-tabs">
             <button type="button" className={mode === "create" ? "mode-tab active" : "mode-tab"} onClick={() => {setMode("create");setMessage("");}}>Crea stanza</button>
