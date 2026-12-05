@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Player = { id: string; display_name: string; seat_no: number; score: number };
-type Envelope = { code: string; words: { id: string; word: string }[] };
+type Envelope = { id: string; code: string; available: boolean };
 type Turn = {
   id: string; round_no: number; turn_no: number; proposer_player_id: string;
   status: "clue" | "guessing" | "revealed" | "expired"; failed_attempts: number;
@@ -17,7 +17,7 @@ type GameState = {
   room: { id: string; code: string; status: string; timer_seconds: number;
     current_round: number; current_turn: number; turn_deadline: string | null; host_user_id: string };
   players: Player[]; isHost: boolean; ownPlayerId: string; ownChoice: { envelope_code: string; word_option_id: string } | null;
-  selectedCount: number; envelopes: Envelope[]; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
+  selectedCount: number; envelopes: Envelope[]; ownEnvelope: { id: string; code: string; words: { id: string; word: string }[] } | null; canReserveEnvelope: boolean; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
   secretWord: string | null; revealed: Revealed | null;
 };
 type Phase = "checking" | "ready" | "missing" | "error";
@@ -113,7 +113,7 @@ export default function App() {
     if (!room) return;
     void invokeAction({ action: "begin_word_selection", roomId: room.id });
   }
-  function chooseWord() {
+  function reserveEnvelope(envelopeId: string) {\n    if (!room) return;\n    void invokeAction({ action: "reserve_envelope", roomId: room.id, envelopeId });\n  }\n  function chooseWord() {
     if (!room || !selectedWord) return;
     void invokeAction({ action: "choose_word", roomId: room.id, wordOptionId: selectedWord });
     setSelectedWord("");
@@ -195,18 +195,23 @@ export default function App() {
             {state.isHost && <button className="button" disabled={busy || state.players.length<2} onClick={beginWordSelection}>Avvia scelta delle parole →</button>}
             {state.players.length<2 && <p className="small-note">Serve almeno un altro giocatore per iniziare.</p>}
           </>}
+
           {state.room.status === "word_selection" && <>
-            <div className="card-kicker">FASE 1 · SCELTA SEGRETA</div><h2>Scegli la tua parola</h2>
-            <p>Ogni giocatore sceglie una busta e una parola. Una parola scelta non sarà disponibile agli altri.</p>
-            {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola è custodita in segreto.</small></div></div> :
-              <div className="envelope-grid">{state.envelopes.map(envelope=><div className="envelope-card" key={envelope.code}>
-                <div className="envelope-title">BUSTA {envelope.code}</div>
-                {envelope.words.map(word=><button type="button" key={word.id} className={selectedWord===word.id?"word-option selected":"word-option"} onClick={()=>setSelectedWord(word.id)}>{word.word}</button>)}
-              </div>)}</div>}
+            <div className="card-kicker">FASE 1 · SCELTA SEGRETA</div><h2>Scegli la tua busta</h2>
+            <p>Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla.</p>
+            {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola è custodita in segreto. La busta non può essere cambiata.</small></div></div> :
+              state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card">
+                <div className="envelope-title">LA TUA BUSTA · {state.ownEnvelope.code}</div>
+                <p>Queste sono le quattro parole disponibili. Scegline una: la busta è definitiva.</p>
+                {state.ownEnvelope.words.map(word=><button type="button" key={word.id} className={selectedWord===word.id?"word-option selected":"word-option"} onClick={()=>setSelectedWord(word.id)}>{word.word}</button>)}
+                <button className="button" disabled={!selectedWord||busy} onClick={chooseWord}>Conferma parola</button>
+              </div></div> :
+                <div className="envelope-grid">{state.envelopes.map(envelope=><button type="button" className="envelope-card" key={envelope.id} disabled={!envelope.available||!state.canReserveEnvelope||busy} onClick={()=>reserveEnvelope(envelope.id)}>
+                  <div className="envelope-title">BUSTA {envelope.code}</div><span>{envelope.available?"Disponibile":"Già scelta"}</span>
+                </button>)}</div>}
+            {!state.ownEnvelope && !state.ownChoice && !state.canReserveEnvelope && <p className="small-note">Attendi che il giocatore precedente completi la propria scelta.</p>}
             <div className="selection-progress">{state.selectedCount} / {state.players.length} giocatori hanno scelto</div>
-            {!state.ownChoice && <button className="button" disabled={!selectedWord||busy} onClick={chooseWord}>Conferma parola</button>}
             {state.isHost && <button className="button button-secondary" disabled={busy||state.players.length<2||state.selectedCount!==state.players.length} onClick={startGame}>Tutti pronti · Inizia la partita →</button>}
-            {state.envelopes.length===0 && !state.ownChoice && <p className="form-message">Il catalogo delle buste e delle parole non è ancora stato caricato.</p>}
           </>}
           {state.room.status === "playing" && state.turn && <>
             <div className="game-status-line"><div className="card-kicker">ROUND {state.turn.round_no} · TURNO {state.turn.turn_no}</div><div className="countdown">{remainingSeconds===null?"—":`${Math.floor(remainingSeconds/60).toString().padStart(2,"0")}:${(remainingSeconds%60).toString().padStart(2,"0")}`}</div></div>
