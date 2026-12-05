@@ -161,7 +161,7 @@ Deno.serve(async(req:Request)=>{
   if(!member)return json({error:"Non fai parte di questa stanza."},403);
   if(turn.proposer_player_id!==member.id)return json({error:"Solo il proponente può inserire un indizio."},403);
   if(turn.status!=="clue"||!turn.deadline_at||new Date(turn.deadline_at).getTime()<=Date.now())return json({error:"Il tempo per inserire indizi è terminato."},409);
-  const apiKey=Deno.env.get("OPENAI_API_KEY");
+  const apiKey=Deno.env.get("GEMINI_API_KEY");
   if(!apiKey)return json({error:"Il calcolo semantico non è ancora configurato. Serve collegare la chiave del servizio AI nelle impostazioni sicure di Supabase."},503);
   const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_option_id").eq("id",turn.secret_choice_id).single();
   if(choiceError||!choice)return json({error:"Parola segreta non trovata."},500);
@@ -169,10 +169,10 @@ Deno.serve(async(req:Request)=>{
   if(wordError||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
   let affinity:number;
   try{
-   const aiResponse=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0,response_format:{type:"json_object"},messages:[{role:"system",content:"Valuta quanto un indizio in italiano è semanticamente vicino alla parola segreta, come in un gioco di associazioni. Considera sinonimi, categoria, funzione, contesto, proprietà e associazioni culturali ragionevoli. Non premiare la sola somiglianza ortografica. Restituisci esclusivamente un oggetto JSON con la chiave affinity e un numero intero da 0 a 100. Scala: 0 nessuna relazione; 25 relazione debole; 50 relazione plausibile ma indiretta; 70 relazione chiara; 85 molto vicina; 95-100 quasi sinonimo o riferimento praticamente inequivocabile. Sii coerente e prudente: un indizio generico non deve superare 94."},{role:"user",content:JSON.stringify({parola_segreta:wordRow.word,indizio:clueText})}]})});
+   const aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:"Valuta quanto un indizio in italiano è semanticamente vicino alla parola segreta, come in un gioco di associazioni. Considera sinonimi, categoria, funzione, contesto, proprietà e associazioni culturali ragionevoli. Non premiare la sola somiglianza ortografica. Restituisci esclusivamente un oggetto JSON con la chiave affinity e un numero intero da 0 a 100. Scala: 0 nessuna relazione; 25 relazione debole; 50 relazione plausibile ma indiretta; 70 relazione chiara; 85 molto vicina; 95-100 quasi sinonimo o riferimento praticamente inequivocabile. Sii coerente e prudente: un indizio generico non deve superare 94."}]},contents:[{role:"user",parts:[{text:JSON.stringify({parola_segreta:wordRow.word,indizio:clueText})}]}],generationConfig:{temperature:0,responseMimeType:"application/json"}})});
    if(!aiResponse.ok){console.error("semantic provider error",aiResponse.status);return json({error:"Il servizio di valutazione semantica non è momentaneamente disponibile. Riprova."},502)}
    const aiData=await aiResponse.json();
-   const content=aiData.choices?.[0]?.message?.content;
+   const content=aiData.candidates?.[0]?.content?.parts?.map((part:any)=>part.text??"").join("");
    const parsed=JSON.parse(content??"{}");
    affinity=Number(parsed.affinity);
    if(!Number.isFinite(affinity))throw new Error("Invalid semantic score");
