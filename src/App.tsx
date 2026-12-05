@@ -1,0 +1,23 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+type Room={id:string;code:string;status:string;timer_seconds:number};
+type Phase="checking"|"ready"|"missing"|"error";
+export default function App(){
+ const [phase,setPhase]=useState<Phase>("checking"),[displayName,setDisplayName]=useState(""),[timerSeconds,setTimerSeconds]=useState(180),[room,setRoom]=useState<Room|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ useEffect(()=>{let alive=true;async function init(){
+  if(!isSupabaseConfigured||!supabase){if(alive)setPhase("missing");return;}
+  const {data,error}=await supabase.auth.getSession();if(error){if(alive)setPhase("error");return;}
+  if(!data.session){const {error:authError}=await supabase.auth.signInAnonymously();if(authError){if(alive){setPhase("error");setMessage(authError.message.includes("anonymous")?"L'accesso anonimo non è attivo in Supabase Auth.":authError.message);}return;}}
+  if(alive)setPhase("ready");
+ }void init();return()=>{alive=false};},[]);
+ async function createRoom(e:FormEvent){e.preventDefault();if(!supabase||busy)return;const name=displayName.trim();if(!name){setMessage("Inserisci il tuo nome.");return;}setBusy(true);setMessage("");
+ const {data,error}=await supabase.functions.invoke("game-api",{body:{action:"create_room",displayName:name,timerSeconds}});
+ if(error)setMessage(error.message||"Errore nella creazione della stanza.");else if(data?.room)setRoom(data.room as Room);else setMessage(data?.error??"Risposta inattesa.");setBusy(false);}
+ const labels:Record<Phase,string>={checking:"Collegamento in corso…",ready:"Connessione sicura attiva",missing:"Configurazione Supabase mancante",error:"Accesso non disponibile"};
+ return <main className="page-shell"><header className="topbar"><span className="brand-mark">PN</span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
+ <section className="hero"><div className="hero-copy"><div className="eyebrow">GIOCA INSIEME. SCOPRI LA PAROLA.</div><h1>Una parola.<br/><em>Infinite intuizioni.</em></h1><p className="lead">Ascolta gli indizi, avvicinati alla soluzione e prova a essere il primo a trovarla.</p><div className={`connection connection--${phase}`}><i/>{labels[phase]}</div></div>
+ <div className="game-card">{room?<div className="room-created"><div className="card-kicker">STANZA CREATA</div><h2>Invita i tuoi amici</h2><p>Condividi questo codice per farli entrare nella partita.</p><div className="room-code">{room.code}</div><div className="room-meta">Timer partita · {Math.round(room.timer_seconds/60)} minuti</div><button className="button" onClick={()=>navigator.clipboard.writeText(room.code)}>Copia codice</button><p className="small-note">La lobby è stata creata. L'ingresso degli altri giocatori e l'avvio della partita sono in fase di completamento.</p></div>:
+ <form onSubmit={createRoom}><div className="card-kicker">NUOVA PARTITA</div><h2>Crea una stanza</h2><p className="card-description">Scegli il tuo nome e imposta la durata di ogni partita.</p><label htmlFor="displayName">Il tuo nome</label><input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase!=="ready"||busy}/><label htmlFor="timer">Durata del timer</label><select id="timer" value={timerSeconds} onChange={e=>setTimerSeconds(Number(e.target.value))} disabled={phase!=="ready"||busy}><option value={60}>1 minuto</option><option value={120}>2 minuti</option><option value={180}>3 minuti</option><option value={240}>4 minuti</option><option value={300}>5 minuti</option></select>{message&&<div className="form-message" role="alert">{message}</div>}<button className="button" type="submit" disabled={phase!=="ready"||busy}>{busy?"Creo la stanza…":"Crea stanza"} →</button><div className="privacy-note">◇ Parole segrete e risposte restano protette sul server.</div></form>}</div></section>
+ <section className="how-it-works"><div><span className="step-number">01</span><h3>Entra in partita</h3><p>Crea una stanza e invita chi vuoi con un semplice codice.</p></div><div><span className="step-number">02</span><h3>Segui gli indizi</h3><p>Ogni indizio ti avvicina alla parola nascosta.</p></div><div><span className="step-number">03</span><h3>Indovina insieme</h3><p>Invia la tua risposta in segreto e scopri il risultato con tutti.</p></div></section><footer>PAROLA NASCOSTA <span>·</span> MVP ONLINE</footer></main>;
+}
