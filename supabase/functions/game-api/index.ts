@@ -150,5 +150,43 @@ Deno.serve(async(req:Request)=>{
   return json({room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
  }
 
+
+ if(input.action==="submit_clue"){
+  const turnId=String(input.turnId??"");
+  const clueText=String(input.clueText??"").trim();
+  if(!turnId||clueText.length<1||clueText.length>280)return json({error:"L'indizio deve contenere da 1 a 280 caratteri."},400);
+  const {data:turn,error:turnError}=await admin.from("game_turns").select("id,room_id,proposer_player_id,status,deadline_at,secret_choice_id").eq("id",turnId).maybeSingle();
+  if(turnError||!turn)return json({error:"Turno non trovato."},404);
+  const {data:member}=await admin.from("room_players").select("id").eq("room_id",turn.room_id).eq("user_id",user.id).maybeSingle();
+  if(!member)return json({error:"Non fai parte di questa stanza."},403);
+  if(turn.proposer_player_id!==member.id)return json({error:"Solo il proponente può inserire un indizio."},403);
+  if(turn.status!=="clue"||!turn.deadline_at||new Date(turn.deadline_at).getTime()<=Date.now())return json({error:"Il tempo per inserire indizi è terminato."},409);
+  const apiKey=Deno.env.get("OPENAI_API_KEY");
+  if(!apiKey)return json({error:"Il calcolo semantico non è ancora configurato. Serve collegare la chiave del servizio AI nelle impostazioni sicure di Supabase."},503);
+  const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_option_id").eq("id",turn.secret_choice_id).single();
+  if(choiceError||!choice)return json({error:"Parola segreta non trovata."},500);
+  const {data:wordRow,error:wordError}=await admin.from("word_options").select("word").eq("id",choice.word_option_id).single();
+  if(wordError||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
+  let affinity:number;
+  try{
+   const aiResponse=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-4o-mini",temperature:0,response_format:{type:"json_object"},messages:[{role:"system",content:"Valuta quanto un indizio in italiano è semanticamente vicino alla parola segreta, come in un gioco di associazioni. Considera sinonimi, categoria, funzione, contesto, proprietà e associazioni culturali ragionevoli. Non premiare la sola somiglianza ortografica. Restituisci esclusivamente JSON: {\\"affinity\\": numero intero da 0 a 100}. Scala: 0 nessuna relazione; 25 relazione debole; 50 relazione plausibile ma indiretta; 70 relazione chiara; 85 molto vicina; 95-100 quasi sinonimo o riferimento praticamente inequivocabile. Sii coerente e prudente: un indizio generico non deve superare 94."},{role:"user",content:JSON.stringify({parola_segreta:wordRow.word,indizio:clueText})}]})});
+   if(!aiResponse.ok){console.error("semantic provider error",aiResponse.status);return json({error:"Il servizio di valutazione semantica non è momentaneamente disponibile. Riprova."},502)}
+   const aiData=await aiResponse.json();
+   const content=aiData.choices?.[0]?.message?.content;
+   const parsed=JSON.parse(content??"{}");
+   affinity=Number(parsed.affinity);
+   if(!Number.isFinite(affinity))throw new Error("Invalid semantic score");
+   affinity=Math.max(0,Math.min(100,Math.round(affinity)));
+  }catch(error){console.error("semantic evaluation failed",String(error));return json({error:"Non è stato possibile valutare semanticamente l'indizio. Riprova."},502)}
+  const {data:recorded,error:recordError}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:affinity});
+  if(recordError){
+   if(recordError.message.includes("NOT_PROPOSER"))return json({error:"Solo il proponente può inserire un indizio."},403);
+   if(recordError.message.includes("TURN_NOT_ACTIVE")||recordError.message.includes("TURN_EXPIRED"))return json({error:"Il turno non è più attivo."},409);
+   console.error("record_turn_clue failed",recordError.code);
+   return json({error:"Non è stato possibile salvare l'indizio."},500);
+  }
+  return json({affinity,unlocked:Boolean(recorded?.unlocked),guessRound:recorded?.guessRound??recorded?.guess_round??null});
+ }
+
  return json({error:"Azione non ancora implementata",action:input.action??null},501);
 });
