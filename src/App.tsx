@@ -267,13 +267,13 @@ export default function App() {
             <p>{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla."}</p>
             {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola per questo round è custodita in segreto. La scelta è definitiva.</small></div></div> :
               state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card">
-                <div className="envelope-title">LA TUA BUSTA · {state.ownEnvelope.code}</div>
+                <div className="envelope-title envelope-title--own">LA TUA <svg className="envelope-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><span>{state.ownEnvelope.code}</span></div>
                 <p>Queste sono le quattro parole disponibili. Scegline una: la busta è definitiva.</p>
                 {state.ownEnvelope.words.map(word=><button type="button" key={word.id} className={selectedWord===word.id?"word-option selected":"word-option"} onClick={()=>setSelectedWord(word.id)}>{word.word}</button>)}
                 <button className="button" disabled={!selectedWord||busy} onClick={chooseWord}>Conferma parola</button>
               </div></div> :
                 <div className="envelope-grid">{state.envelopes.map(envelope=><button type="button" className="envelope-card" key={envelope.id} disabled={!envelope.available||!state.canReserveEnvelope||busy} onClick={()=>reserveEnvelope(envelope.id)}>
-                  <div className="envelope-title">BUSTA {envelope.code}</div><span>{envelope.available?"Disponibile":"Già scelta"}</span>
+                  <div className="envelope-title"><svg className="envelope-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><span>{envelope.code}</span></div><span>{envelope.available?"Disponibile":"Già scelta"}</span>
                 </button>)}</div>}
             {!state.ownEnvelope && !state.ownChoice && !state.canReserveEnvelope && <p className="small-note">Attendi che il giocatore precedente completi la propria scelta.</p>}
             <div className="selection-progress">{state.selectedCount} / {state.players.length} giocatori hanno scelto</div>
