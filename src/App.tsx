@@ -21,7 +21,21 @@ type GameState = {
   secretWord: string | null; revealed: Revealed | null;
 };
 type Phase = "checking" | "ready" | "missing" | "error";
+
 type Mode = "create" | "join";
+
+const roastComments: Record<string, string[]> = {
+  first: ["Gli altri hanno partecipato. Tu hai giocato.", "Hai vinto. Adesso prova a restare umile. Impossibile, lo sappiamo.", "Uno solo poteva capirci qualcosa. A quanto pare."],
+  second: ["Secondo posto: abbastanza bravo da rosicare.", "A un passo dalla gloria. Hai inciampato proprio lì.", "L'argento è elegante. La sconfitta un po' meno."],
+  third: ["Sul podio. Non chiediamo come.", "Medaglia di bronzo: almeno qualcosa luccica.", "Hai evitato la figuraccia completa. Per un soffio."],
+  middle: ["Il podio ti ha visto e ha cambiato strada.", "Una prestazione difficile da spiegare anche agli esperti.", "Hai confuso la strategia con l'improvvisazione.", "Non eri qui per vincere. Si è visto.", "Il talento c'era. Deve aver parcheggiato lontano."],
+  last: ["Complimenti: hai perso anche contro chi improvvisava.", "Ultimo, ma con una costanza invidiabile.", "Hai trovato il modo di rendere facile la vittoria agli altri.", "La classifica ti ha messo in fondo per non disturbarti."],
+};
+function stableComment(playerId: string, pool: string[]) {
+  const hash = [...playerId].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 0);
+  return pool[hash % pool.length];
+}
+
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>("checking");
@@ -158,6 +172,20 @@ export default function App() {
   };
   const isProposer = Boolean(state?.turn && state.turn.proposer_player_id === state.ownPlayerId);
   const proposerName = state?.players.find(p => p.id === state.turn?.proposer_player_id)?.display_name ?? "Proponente";
+  const finalStandings = useMemo(() => {
+    if (!state) return [];
+    const sorted = [...state.players].sort((a,b) => b.score-a.score || a.seat_no-b.seat_no);
+    let previousScore: number | null = null;
+    let position = 0;
+    return sorted.map((player,index) => {
+      if (previousScore === null || player.score !== previousScore) position = index + 1;
+      previousScore = player.score;
+      const bucket = position === 1 ? "first" : position === 2 ? "second" : position === 3 ? "third" : position === sorted.length ? "last" : "middle";
+      return { ...player, position, comment: stableComment(player.id, roastComments[bucket]) };
+    });
+  }, [state?.players]);
+  const ownFinalResult = finalStandings.find(player => player.id === state?.ownPlayerId);
+
 
   return <main className="page-shell">
     <header className="topbar"><span className="brand-mark">PN</span><span>PAROLA NASCOSTA</span><span className="topbar-tag">MULTIPLAYER</span></header>
@@ -196,14 +224,14 @@ export default function App() {
         <div className="room-code-mini">{room.code}</div>
       </div>
       {message && <div className="form-message workspace-message" role="alert">{message}</div>}
-      {state && <div className="workspace-grid">
-        <aside className="sidebar-card">
+      {state && <div className={state.room.status === "finished" ? "workspace-grid workspace-grid--finished" : "workspace-grid"}>
+        {state.room.status !== "finished" && <aside className="sidebar-card">
           <div className="card-kicker">CLASSIFICA</div>
           {state.players.slice().sort((a,b)=>b.score-a.score || a.seat_no-b.seat_no).map((player,index)=>
             <div className="score-row" key={player.id}><span className="rank">{index+1}</span><span>{player.display_name}{player.id===state.ownPlayerId && <small> · TU</small>}</span><strong>{player.score}</strong></div>
           )}
           <div className="sidebar-foot">{state.players.length} giocatori · {Math.round(state.room.timer_seconds/60)} min</div>
-        </aside>
+        </aside>}
         <div className="stage-card">
           {state.room.status === "lobby" && <>
             <div className="card-kicker">LOBBY · IN ATTESA</div><h2>Invita i tuoi amici</h2>
@@ -245,7 +273,22 @@ export default function App() {
               <form className="game-form" onSubmit={submitAnswer}><label htmlFor="answerText">Qual è la parola?</label><input id="answerText" maxLength={120} value={answerText} onChange={e=>setAnswerText(e.target.value)} placeholder="Scrivi la tua risposta…" /><button className="button" disabled={busy||!answerText.trim()}>Invia risposta segreta</button></form>)}
             {state.revealed && <div className="reveal-panel"><div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
           </>}
-          {state.room.status === "finished" && <><div className="card-kicker">FINE PARTITA</div><h2>La classifica finale</h2><p>La partita è terminata. Ecco il punteggio complessivo.</p>{state.players.slice().sort((a,b)=>b.score-a.score).map((p,i)=><div className="score-row" key={p.id}><span className="rank">{i+1}</span><span>{p.display_name}</span><strong>{p.score}</strong></div>)}</>}
+          {state.room.status === "finished" && <div className="final-screen">
+            <div className="final-heading"><div className="card-kicker">FINE PARTITA · GAME OVER</div><h2>La classifica finale</h2><p>Due round, tante parole… e qualcuno che dovrebbe cambiare hobby.</p></div>
+            {ownFinalResult && <section className="personal-result">
+              <div className="personal-result-kicker">IL TUO RISULTATO</div>
+              <div className="personal-result-main"><strong>#{ownFinalResult.position}</strong><div><b>{ownFinalResult.display_name}</b><span>{ownFinalResult.position === 1 ? "Hai vinto. Non montarti la testa." : ownFinalResult.position === 2 ? "Secondo posto. Brucia." : ownFinalResult.position === 3 ? "Almeno il podio." : "Ecco, parliamone."}</span></div><strong className="personal-score">{ownFinalResult.score}<small> PUNTI</small></strong></div>
+              <p className="personal-roast">“{ownFinalResult.comment}”</p>
+            </section>}
+            <div className="podium-title">IL PODIO</div>
+            <div className="podium">{finalStandings.slice(0,3).map((player,index)=><div className={`podium-card podium-card--${index+1} ${player.id===state.ownPlayerId?"is-mine":""}`} key={player.id}>
+              <div className="podium-medal">{player.position===1?"♛":player.position===2?"Ⅱ":"Ⅲ"}</div><div className="podium-position">{player.position}° POSTO</div><strong>{player.display_name}</strong><span>{player.score} punti</span>{player.id===state.ownPlayerId&&<small>SEI TU</small>}
+            </div>)}</div>
+            <div className="full-ranking-title">TUTTA LA CLASSIFICA</div>
+            <div className="final-ranking">{finalStandings.map(player=><div className={`final-ranking-row ${player.id===state.ownPlayerId?"is-mine":""}`} key={player.id}>
+              <span className="final-rank">{player.position}</span><div className="final-player"><strong>{player.display_name}{player.id===state.ownPlayerId&&<small> · TU</small>}</strong><em>{player.comment}</em></div><strong className="final-score">{player.score}</strong>
+            </div>)}</div>
+          </div>}
         </div>
       </div>}
       {!state && <div className="stage-card"><p>Caricamento della lobby…</p></div>}
