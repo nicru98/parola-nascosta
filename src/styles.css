@@ -637,3 +637,24 @@ button.envelope-card:not(:disabled):hover { background:rgba(200,168,109,.12); bo
   .clue-item,
   .reveal-panel { animation: none !important; }
 }
+
+
+/* Simbolo della busta sulle carte di scelta */
+.envelope-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.envelope-symbol {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.envelope-title--own { justify-content: flex-start; }
+.envelope-title--own .envelope-symbol { width: 21px; height: 21px; flex-basis: 21px; }
