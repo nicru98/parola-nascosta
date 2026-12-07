@@ -118,7 +118,7 @@ Deno.serve(async(req:Request)=>{
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
 
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).eq("round_no",room.selection_round??1).maybeSingle();
-  const {count:selectedCount}=await admin.from("secret_word_choices").select("id",{count:"exact",head:true}).eq("room_id",roomId).eq("round_no",room.status==="word_selection"?(room.current_round===2?2:1):(room.current_round===2?2:1));
+  const {count:selectedCount}=await admin.from("secret_word_choices").select("id,room_players!inner(id)",{count:"exact",head:true}).eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).eq("room_players.is_active",true);
   let envelopes:any[]=[],ownEnvelope:any=null,canReserveEnvelope=false;
   if(room.status==="word_selection"){
    const {data:envelopeRows}=await admin.from("room_envelopes").select("id,envelope_no,assigned_player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).order("envelope_no");
@@ -128,7 +128,7 @@ Deno.serve(async(req:Request)=>{
     const {data:words}=await admin.from("room_envelope_words").select("word_option_id,word_options(id,word)").eq("envelope_id",mine.id);
     ownEnvelope={id:mine.id,code:String(mine.envelope_no),words:(words??[]).map((x:any)=>({id:x.word_options.id,word:x.word_options.word}))};
    } else if(!ownChoice){
-    const {data:next}=await admin.from("room_players").select("id").eq("room_id",roomId).order("seat_no");
+    const {data:next}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("is_active",true).order("seat_no");
     const {data:choices}=await admin.from("secret_word_choices").select("player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1);
     const completed=new Set((choices??[]).map((c:any)=>c.player_id));
     const firstPending=(next??[]).find((p:any)=>!completed.has(p.id));
