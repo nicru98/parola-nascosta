@@ -24,6 +24,8 @@ type Phase = "checking" | "ready" | "missing" | "error";
 
 type Mode = "create" | "join";
 
+const ROOM_SESSION_KEY = "parola-nascosta:active-room";
+
 const roastComments: Record<string, string[]> = {
   first: ["Gli altri hanno partecipato. Tu hai giocato.", "Hai vinto. Adesso prova a restare umile. Impossibile, lo sappiamo.", "Uno solo poteva capirci qualcosa. A quanto pare."],
   second: ["Secondo posto: abbastanza bravo da rosicare.", "A un passo dalla gloria. Hai inciampato proprio lì.", "L'argento è elegante. La sconfitta un po' meno."],
@@ -76,7 +78,35 @@ export default function App() {
           return;
         }
       }
-      if (alive) setPhase("ready");
+      if (alive) {
+        setPhase("ready");
+        // If this is not an invitation to another room, restore the player's last room.
+        const invitedRoom = new URLSearchParams(window.location.search).get("room");
+        if (!invitedRoom) {
+          try {
+            const saved = localStorage.getItem(ROOM_SESSION_KEY);
+            if (saved) {
+              const session = JSON.parse(saved) as { code?: string; displayName?: string };
+              if (session.code && session.displayName) {
+                const { data: restored, error: restoreError } = await supabase.functions.invoke("game-api", {
+                  body: { action: "join_room", code: session.code, displayName: session.displayName },
+                });
+                if (alive && !restoreError && restored?.room) {
+                  setRoom(restored.room as GameState["room"]);
+                  setDisplayName(session.displayName);
+                  setRoomCode(session.code);
+                } else if (alive && restored?.error?.includes("Stanza non trovata")) {
+                  localStorage.removeItem(ROOM_SESSION_KEY);
+                }
+              } else {
+                localStorage.removeItem(ROOM_SESSION_KEY);
+              }
+            }
+          } catch (restoreError) {
+            console.warn("Room restoration skipped", restoreError);
+          }
+        }
+      }
     }
     void initialize();
     return () => { alive = false; };
@@ -142,8 +172,14 @@ export default function App() {
       : { action: "join_room", displayName: name, code: roomCode.trim().toUpperCase() };
     const { data, error } = await supabase.functions.invoke("game-api", { body });
     if (error) setMessage(error.message || "Non è stato possibile completare l'operazione.");
-    else if (data?.room) setRoom(data.room as GameState["room"]);
-    else setMessage(data?.error ?? "Risposta inattesa dal server.");
+    else if (data?.room) {
+      setRoom(data.room as GameState["room"]);
+      try {
+        localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({ code: data.room.code, displayName: name }));
+      } catch (storageError) {
+        console.warn("Unable to persist room session", storageError);
+      }
+    } else setMessage(data?.error ?? "Risposta inattesa dal server.");
     setBusy(false);
   }
 
