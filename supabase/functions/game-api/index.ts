@@ -95,12 +95,25 @@ Deno.serve(async(req:Request)=>{
   }
   return json(data);
  }
+ if(input.action==="leave_room"){
+  const roomId=String(input.roomId??"");
+  if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Stanza non valida."},400);
+  const {data,error}=await admin.rpc("leave_room",{p_room_id:roomId,p_user_id:user.id});
+  if(error){
+   if(error.message.includes("NOT_ACTIVE_MEMBER"))return json({error:"Non fai più parte di questa partita."},403);
+   if(error.message.includes("ROOM_NOT_FOUND"))return json({error:"Stanza non trovata."},404);
+   console.error("leave_room failed",error.code,error.message);
+   return json({error:"Non è stato possibile uscire dalla partita. Riprova."},500);
+  }
+  return json(data??{ok:true});
+ }
+
  if(input.action==="get_game_state"){
   const roomId=String(input.roomId??"");
   const {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,selection_round,turn_deadline,host_user_id").eq("id",roomId).single();
   if(roomError||!room)return json({error:"Stanza non trovata."},404);
-  const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).order("seat_no");
-  const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).maybeSingle();
+  const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).eq("is_active",true).order("seat_no");
+  const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
 
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).eq("round_no",room.selection_round??1).maybeSingle();
@@ -157,7 +170,7 @@ Deno.serve(async(req:Request)=>{
   if(!turnId||clueText.length<1||clueText.length>280)return json({error:"L'indizio deve contenere da 1 a 280 caratteri."},400);
   const {data:turn,error:turnError}=await admin.from("game_turns").select("id,room_id,proposer_player_id,status,deadline_at,secret_choice_id").eq("id",turnId).maybeSingle();
   if(turnError||!turn)return json({error:"Turno non trovato."},404);
-  const {data:member}=await admin.from("room_players").select("id").eq("room_id",turn.room_id).eq("user_id",user.id).maybeSingle();
+  const {data:member}=await admin.from("room_players").select("id").eq("room_id",turn.room_id).eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if(!member)return json({error:"Non fai parte di questa stanza."},403);
   if(turn.proposer_player_id!==member.id)return json({error:"Solo il proponente può inserire un indizio."},403);
   if(turn.status!=="clue"||!turn.deadline_at||new Date(turn.deadline_at).getTime()<=Date.now())return json({error:"Il tempo per inserire indizi è terminato."},409);
