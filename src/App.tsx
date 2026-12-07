@@ -80,31 +80,36 @@ export default function App() {
       }
       if (alive) {
         setPhase("ready");
-        // If this is not an invitation to another room, restore the player's last room.
-        const invitedRoom = new URLSearchParams(window.location.search).get("room");
-        if (!invitedRoom) {
-          try {
-            const saved = localStorage.getItem(ROOM_SESSION_KEY);
-            if (saved) {
-              const session = JSON.parse(saved) as { code?: string; displayName?: string };
-              if (session.code && session.displayName) {
-                const { data: restored, error: restoreError } = await supabase.functions.invoke("game-api", {
-                  body: { action: "join_room", code: session.code, displayName: session.displayName },
-                });
-                if (alive && !restoreError && restored?.room) {
-                  setRoom(restored.room as GameState["room"]);
-                  setDisplayName(session.displayName);
-                  setRoomCode(session.code);
-                } else if (alive && restored?.error?.includes("Stanza non trovata")) {
-                  localStorage.removeItem(ROOM_SESSION_KEY);
-                }
-              } else {
+        // Restore the saved player only when opening the same room (or the home page).
+        const invitedRoom = new URLSearchParams(window.location.search).get("room")?.trim().toUpperCase();
+        try {
+          const saved = localStorage.getItem(ROOM_SESSION_KEY);
+          if (saved) {
+            const session = JSON.parse(saved) as { code?: string; displayName?: string };
+            const savedCode = session.code?.trim().toUpperCase();
+            const canRestore = Boolean(
+              savedCode &&
+              session.displayName &&
+              (!invitedRoom || invitedRoom === savedCode)
+            );
+            if (canRestore) {
+              const { data: restored, error: restoreError } = await supabase.functions.invoke("game-api", {
+                body: { action: "join_room", code: savedCode, displayName: session.displayName },
+              });
+              if (alive && !restoreError && restored?.room) {
+                setRoom(restored.room as GameState["room"]);
+                setDisplayName(restored.player?.display_name ?? session.displayName);
+                setRoomCode(savedCode!);
+                setShowEntryForm(false);
+              } else if (alive && restored?.error?.includes("Stanza non trovata")) {
                 localStorage.removeItem(ROOM_SESSION_KEY);
               }
+            } else if (!session.code || !session.displayName) {
+              localStorage.removeItem(ROOM_SESSION_KEY);
             }
-          } catch (restoreError) {
-            console.warn("Room restoration skipped", restoreError);
           }
+        } catch (restoreError) {
+          console.warn("Room restoration skipped", restoreError);
         }
       }
     }
@@ -162,20 +167,36 @@ export default function App() {
 
   async function submitRoomAction(event: FormEvent) {
     event.preventDefault();
-    const name = displayName.trim();
+    const code = roomCode.trim().toUpperCase();
+    if (mode === "join" && !/^[A-Z0-9]{6}$/.test(code)) { setMessage("Il codice deve contenere 6 caratteri."); return; }
+    let savedSession: { code?: string; displayName?: string } | null = null;
+    if (mode === "join") {
+      try {
+        const saved = localStorage.getItem(ROOM_SESSION_KEY);
+        if (saved) savedSession = JSON.parse(saved) as { code?: string; displayName?: string };
+      } catch { savedSession = null; }
+    }
+    const isReturningToSavedRoom = Boolean(
+      mode === "join" &&
+      savedSession?.code?.trim().toUpperCase() === code &&
+      savedSession.displayName
+    );
+    const name = isReturningToSavedRoom ? savedSession!.displayName!.trim() : displayName.trim();
     if (!name) { setMessage("Inserisci il tuo nome."); return; }
-    if (mode === "join" && !/^[a-z0-9]{6}$/i.test(roomCode.trim())) { setMessage("Il codice deve contenere 6 caratteri."); return; }
     if (!supabase || busy) return;
     setBusy(true); setMessage("");
     const body = mode === "create"
       ? { action: "create_room", displayName: name, timerSeconds }
-      : { action: "join_room", displayName: name, code: roomCode.trim().toUpperCase() };
+      : { action: "join_room", displayName: name, code };
     const { data, error } = await supabase.functions.invoke("game-api", { body });
     if (error) setMessage(error.message || "Non è stato possibile completare l'operazione.");
     else if (data?.room) {
+      const actualName = data.player?.display_name ?? name;
       setRoom(data.room as GameState["room"]);
+      setDisplayName(actualName);
+      setShowEntryForm(false);
       try {
-        localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({ code: data.room.code, displayName: name }));
+        localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({ code: data.room.code, displayName: actualName }));
       } catch (storageError) {
         console.warn("Unable to persist room session", storageError);
       }
@@ -231,6 +252,17 @@ export default function App() {
     });
   }, [state?.players]);
   const ownFinalResult = finalStandings.find(player => player.id === state?.ownPlayerId);
+  const savedRoomSession = typeof window !== "undefined" ? (() => {
+    try {
+      const saved = localStorage.getItem(ROOM_SESSION_KEY);
+      return saved ? JSON.parse(saved) as { code?: string; displayName?: string } : null;
+    } catch { return null; }
+  })() : null;
+  const returningToSavedRoom = Boolean(
+    mode === "join" &&
+    savedRoomSession?.code?.trim().toUpperCase() === roomCode.trim().toUpperCase() &&
+    savedRoomSession?.displayName
+  );
   const inviteUrl = typeof window !== "undefined" ? `${window.location.origin}/?room=${encodeURIComponent(room?.code ?? "")}` : "";
   const qrImageUrl = inviteUrl ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=${encodeURIComponent(inviteUrl)}` : "";
 
@@ -250,9 +282,11 @@ export default function App() {
         <button className="back-button" type="button" onClick={()=>{setShowEntryForm(false);setMessage("");}}>← Indietro</button>
         <div className="card-kicker">{mode === "create" ? "NUOVA PARTITA" : "UNISCITI A UNA PARTITA"}</div>
         <h2>{mode === "create" ? "Crea una stanza" : "Entra nella stanza"}</h2>
-        <p className="card-description">{mode === "create" ? "Prima di iniziare, scegli il nome con cui ti vedranno gli altri." : "Inserisci il tuo nome e il codice che ti hanno condiviso."}</p>
-        <label htmlFor="displayName">Il tuo username</label>
-        <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
+        <p className="card-description">{mode === "create" ? "Prima di iniziare, scegli il nome con cui ti vedranno gli altri." : returningToSavedRoom ? `Ti abbiamo riconosciuto come ${savedRoomSession?.displayName}. Rientrerai direttamente nella partita.` : "Inserisci il tuo nome e il codice che ti hanno condiviso."}</p>
+        {(mode === "create" || !returningToSavedRoom) && <>
+          <label htmlFor="displayName">Il tuo username</label>
+          <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
+        </>}
         {mode === "create" ? <>
           <label htmlFor="timer">Durata del timer</label>
           <select id="timer" value={timerSeconds} onChange={e=>setTimerSeconds(Number(e.target.value))} disabled={phase !== "ready" || busy}>
@@ -264,7 +298,7 @@ export default function App() {
         </>}
         <div className={`connection connection--${phase}`}><i/>{labels[phase]}</div>
         {message && <div className="form-message" role="alert">{message}</div>}
-        <button className="button" type="submit" disabled={phase !== "ready" || busy}>{busy ? "Attendi…" : mode === "create" ? "Crea stanza" : "Entra nella stanza"} →</button>
+        <button className="button" type="submit" disabled={phase !== "ready" || busy}>{busy ? "Attendi…" : mode === "create" ? "Crea stanza" : returningToSavedRoom ? "Rientra nella partita" : "Entra nella stanza"} →</button>
         <div className="privacy-note">◇ Parole segrete e risposte restano protette sul server.</div>
       </form></div>}
     </section> : <section className="room-workspace">
