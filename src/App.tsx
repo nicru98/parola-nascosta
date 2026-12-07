@@ -52,6 +52,7 @@ export default function App() {
   const [clueText, setClueText] = useState("");
   const [answerText, setAnswerText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
 
@@ -183,6 +184,35 @@ export default function App() {
     setBusy(false);
   }
 
+  async function leaveRoom() {
+    if (!room || !supabase || busy || leaving) return;
+    const confirmed = window.confirm("Vuoi davvero uscire dalla partita?\n\nNon potrai rientrare e gli altri giocatori continueranno senza di te.");
+    if (!confirmed) return;
+    setLeaving(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.functions.invoke("game-api", {
+        body: { action: "leave_room", roomId: room.id },
+      });
+      if (error || data?.error) {
+        setMessage(data?.error || error?.message || "Non è stato possibile uscire dalla partita.");
+        return;
+      }
+      try { localStorage.removeItem(ROOM_SESSION_KEY); } catch {}
+      setRoom(null);
+      setState(null);
+      setDisplayName("");
+      setRoomCode("");
+      setShowEntryForm(false);
+      setMessage("");
+    } catch (error) {
+      console.error("leave room failed", error);
+      setMessage("Connessione interrotta. Riprova.");
+    } finally {
+      setLeaving(false);
+    }
+  }
+
   function beginWordSelection() {
     if (!room) return;
     void invokeAction({ action: "begin_word_selection", roomId: room.id });
@@ -270,7 +300,7 @@ export default function App() {
     </section> : <section className="room-workspace">
       <div className="room-heading">
         <div><div className="eyebrow">STANZA · {room.code}</div><h1>{state?.room.status === "playing" ? "La partita è iniziata" : state?.room.status === "finished" ? "Partita conclusa" : "La tua squadra"}</h1></div>
-        <div className="room-code-mini">{room.code}</div>
+        <div className="room-heading-actions"><div className="room-code-mini">{room.code}</div><button className="button button-outline leave-room-button" type="button" onClick={leaveRoom} disabled={busy||leaving}>{leaving?"Uscita…":"Esci dalla partita"}</button></div>
       </div>
       {message && <div className="form-message workspace-message" role="alert">{message}</div>}
       {state && <div className={state.room.status === "finished" ? "workspace-grid workspace-grid--finished" : "workspace-grid"}>
