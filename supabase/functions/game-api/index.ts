@@ -33,6 +33,7 @@ Deno.serve(async(req:Request)=>{
   if(error){
    if(error.message.includes("ROOM_NOT_FOUND_OR_CLOSED"))return json({error:"Stanza non trovata oppure partita già iniziata."},404);
    if(error.message.includes("DISPLAY_NAME_REQUIRED"))return json({error:"Inserisci il tuo nome."},400);
+   if(error.message.includes("PLAYER_ALREADY_LEFT"))return json({error:"Hai già lasciato questa partita e non puoi rientrare."},403);
    console.error("join_room failed",error.code);
    return json({error:"Non è stato possibile entrare nella stanza."},500);
   }
