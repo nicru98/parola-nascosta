@@ -1158,3 +1158,26 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   .topbar .brand-mark,.topbar .brand-mark svg{width:44px;height:37px}
   .topbar .brand-mark{flex-basis:44px}
 }
+
+
+/* Uscita dalla partita */
+.room-heading-actions{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.leave-room-button{
+  min-height:40px;
+  padding:10px 16px;
+  border-color:rgba(160,75,58,.55);
+  color:#a34e3d;
+  white-space:nowrap;
+}
+.leave-room-button:hover:not(:disabled){
+  background:rgba(163,78,61,.08);
+  border-color:#a34e3d;
+}
+@media(max-width:560px){
+  .room-heading-actions{align-items:flex-end;flex-direction:column;gap:8px}
+  .leave-room-button{min-height:36px;padding:8px 11px;font-size:11px}
+}
