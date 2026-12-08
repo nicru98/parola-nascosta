@@ -14,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  let input:{action?:string;[key:string]:unknown};try{input=await req.json()}catch{return json({error:"JSON non valido"},400)}
  if(input.action==="create_room"){
-  const displayName=String(input.displayName??"").trim().slice(0,24),timerSeconds=120;
+  const displayName=String(input.displayName??"").trim().slice(0,24),requestedTimer=Number(input.timerSeconds??120),timerSeconds=[60,120,180,240,300].includes(requestedTimer)?requestedTimer:120;
   if(!displayName)return json({error:"Nome giocatore obbligatorio"},400);
   
   let room:{id:string;code:string;status:string;timer_seconds:number}|null=null;let lastError:{code?:string}|null=null;
