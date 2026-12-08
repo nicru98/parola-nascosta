@@ -15,36 +15,6 @@ Deno.serve(async(req:Request)=>{
  let input:{action?:string;[key:string]:unknown};try{input=await req.json()}catch{return json({error:"JSON non valido"},400)}
 
 
- if(input.action==="benchmark_semantic_ab"){
-  const apiKey=Deno.env.get("GEMINI_API_KEY");
-  if(!apiKey)return json({error:"GEMINI_API_KEY non configurata"},503);
-  const oldPrompt="Valuta la forza dell’associazione semantica tra la parola segreta e l’indizio in italiano, come farebbe una persona in un gioco di associazioni. Il punteggio misura quanto l’indizio fa pensare spontaneamente alla parola segreta, NON quanto è simile a un sinonimo. Usa tutta la scala e non essere eccessivamente prudente: 0-15 nessun legame; 16-35 legame remoto; 36-55 legame debole ma comprensibile; 56-70 associazione plausibile; 71-84 associazione chiara; 85-94 associazione forte e immediata; 95-100 associazione quasi inevitabile o elemento tipico/ distintivo. Ingredienti tipici, occasioni d’uso, oggetti caratteristici, forme di servizio e contesti culturalmente consolidati possono ottenere 90-99 anche se non sono sinonimi. Anche i contrari e le coppie di opposti devono essere riconosciuti come associazioni semantiche forti: se l’indizio è l’opposto diretto, convenzionale e inequivocabile della parola segreta (per esempio CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE), assegna in genere 90-98, perché il legame concettuale è immediato. Non confondere però un semplice contrasto possibile o soggettivo con un vero contrario: in quel caso assegna un punteggio più moderato. Esempi di calibrazione: TORTA-CIOCCOLATO 90 (gusto/ingrediente comune); TORTA-COMPLEANNO 97 (occasione tipica); TORTA-CANDELINE 99 (elemento fortemente caratteristico); TORTA-FETTA 96 (modo tipico di servirla); TORTA-MELE 88 (variante/ingrediente riconoscibile); TORTA-NONNA 68 (associazione plausibile ma non universale). Questi esempi servono a calibrare la scala, non a indovinare sempre la parola torta. Non abbassare automaticamente il punteggio solo perché l’indizio non è un sinonimo. Valuta il significato nel suo contesto culturale italiano. Restituisci esclusivamente JSON valido con la chiave affinity e un numero intero da 0 a 100.";
-  const newPrompt="Valuta in italiano da 0 a 100 quanto l’indizio richiama spontaneamente la parola segreta. Considera sinonimi e associazioni culturali o contestuali, ingredienti, occasioni, oggetti e usi tipici. Scala: 0-15 nullo; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte; 95-100 quasi inevitabile o distintivo. Ingredienti e contesti molto tipici possono valere 90-99. Contrari diretti e convenzionali (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) valgono in genere 90-98; contrasti soggettivi o occasionali molto meno. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala. Restituisci solo JSON con affinity, intero da 0 a 100.";
-  const cases=[{word:"TORTA",clue:"CANDELINE"},{word:"TORTA",clue:"NONNA"},{word:"CALDO",clue:"FREDDO"},{word:"MARE",clue:"OMBRELLONE"}];
-  const call=async(variant:string,word:string,clue:string)=>{
-   const started=Date.now();
-   const body=variant==="A"
-    ?{systemInstruction:{parts:[{text:oldPrompt}]},contents:[{role:"user",parts:[{text:JSON.stringify({parola_segreta:word,indizio:clue})}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json"}}
-    :{systemInstruction:{parts:[{text:newPrompt}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+word+"\\nIndizio: "+clue}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
-   try{
-    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
-    const elapsedMs=Date.now()-started;
-    if(!response.ok)return {variant,word,clue,elapsedMs,status:response.status};
-    const data=await response.json(),candidate=data.candidates?.[0],raw=candidate?.content?.parts?.map((p:any)=>p.text??"").join("").trim()??"";
-    let parsed:any=null;try{parsed=JSON.parse(raw)}catch{const m=raw.match(/"affinity"\\s*:\\s*(\\d{1,3})/);if(m)parsed={affinity:Number(m[1])}}
-    return {variant,word,clue,elapsedMs,status:response.status,affinity:Number.isFinite(Number(parsed?.affinity))?Math.max(0,Math.min(100,Math.round(Number(parsed.affinity)))):null,finishReason:candidate?.finishReason??null};
-   }catch(error){return {variant,word,clue,elapsedMs:Date.now()-started,error:String(error)}}
-  };
-  const results:any[]=[];
-  for(let i=0;i<cases.length;i++){
-   const first=i%2===0?"A":"B",second=first==="A"?"B":"A";
-   results.push(await call(first,cases[i].word,cases[i].clue));
-   results.push(await call(second,cases[i].word,cases[i].clue));
-  }
-  console.log("benchmark_semantic_ab_result",JSON.stringify({benchmark:"Gemini 3.5 Flash Lite — configurazione storica A vs attuale B",results}));
-  return json({benchmark:"Gemini 3.5 Flash Lite — configurazione storica A vs attuale B",note:"Solo diagnostica; nessuna partita o tabella modificata.",results});
- }
-
  if(input.action==="create_room"){
   const displayName=String(input.displayName??"").trim().slice(0,24),requestedTimer=Number(input.timerSeconds??120),timerSeconds=[60,120,180,240,300].includes(requestedTimer)?requestedTimer:120;
   if(!displayName)return json({error:"Nome giocatore obbligatorio"},400);
