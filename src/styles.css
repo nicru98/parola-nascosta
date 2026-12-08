@@ -1181,3 +1181,26 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   .room-heading-actions{align-items:flex-end;flex-direction:column;gap:8px}
   .leave-room-button{min-height:36px;padding:8px 11px;font-size:11px}
 }
+
+
+/* La grafica della busta aperta non deve sovrapporsi alle istruzioni */
+.envelope-card--opened .envelope-art--open{
+  position:relative;
+  z-index:0;
+  flex:0 0 auto;
+  margin:0 auto 24px;
+}
+.envelope-card--opened .opened-envelope-copy,
+.envelope-card--opened .word-options,
+.envelope-card--opened>.button{
+  position:relative;
+  z-index:10;
+}
+.envelope-card--opened .opened-envelope-copy{
+  padding:8px 10px 0;
+  isolation:isolate;
+}
+@media(max-width:560px){
+  .envelope-card--opened .envelope-art--open{margin-bottom:28px}
+  .envelope-card--opened .opened-envelope-copy{padding-top:10px}
+}
