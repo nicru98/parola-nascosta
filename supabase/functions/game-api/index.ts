@@ -205,15 +205,25 @@ Deno.serve(async(req:Request)=>{
   if(wordError||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
   let affinity:number;
   try{
-   const aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:"Valuta in italiano quanto l’indizio fa pensare spontaneamente alla parola segreta, come in un gioco di associazioni. Non limitarti ai sinonimi: considera legami culturali e contestuali, ingredienti, occasioni tipiche, oggetti caratteristici e modi di servizio. Usa tutta la scala: 0-15 nessun legame; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte e immediato; 95-100 quasi inevitabile o distintivo. Un ingrediente o un contesto molto tipico può valere 90-99. Anche un contrario diretto, convenzionale e inequivocabile (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) vale in genere 90-98; un contrasto soggettivo o occasionale no. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala, non suggeriscono la parola da indovinare. Restituisci soltanto un oggetto JSON con affinity, numero intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:`Parola segreta: ${wordRow.word}\nIndizio: ${clueText}`}]}],generationConfig:{maxOutputTokens:16,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}}),signal:AbortSignal.timeout(25000)});
+   const requestBody={systemInstruction:{parts:[{text:"Valuta in italiano quanto l’indizio fa pensare spontaneamente alla parola segreta, come in un gioco di associazioni. Non limitarti ai sinonimi: considera legami culturali e contestuali, ingredienti, occasioni tipiche, oggetti caratteristici e modi di servizio. Usa tutta la scala: 0-15 nessun legame; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte e immediato; 95-100 quasi inevitabile o distintivo. Un ingrediente o un contesto molto tipico può valere 90-99. Anche un contrario diretto, convenzionale e inequivocabile (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) vale in genere 90-98; un contrasto soggettivo o occasionale no. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala, non suggeriscono la parola da indovinare. Restituisci soltanto un oggetto JSON con affinity, numero intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizio: "+clueText}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
+   let aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
+   if(aiResponse.status===429||aiResponse.status===503){
+    await new Promise(resolve=>setTimeout(resolve,700));
+    aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
+   }
    if(!aiResponse.ok){console.error("semantic provider error",aiResponse.status);return json({error:"Il servizio di valutazione semantica non è momentaneamente disponibile. Riprova."},502)}
    const aiData=await aiResponse.json();
-   const content=aiData.candidates?.[0]?.content?.parts?.map((part:any)=>part.text??"").join("");
-   const parsed=JSON.parse(content??"{}");
-   affinity=Number(parsed.affinity);
-   if(!Number.isFinite(affinity))throw new Error("Invalid semantic score");
+   const candidate=aiData.candidates?.[0];
+   const rawText=candidate?.content?.parts?.map((part:any)=>part.text??"").join("").trim()??"";
+   let parsed:any=null;
+   try{parsed=JSON.parse(rawText)}catch{
+    const match=rawText.match(/"affinity"\s*:\s*(\d{1,3})/);
+    if(match)parsed={affinity:Number(match[1])};
+   }
+   affinity=Number(parsed?.affinity);
+   if(!Number.isFinite(affinity)){console.error("semantic response invalid",JSON.stringify({finishReason:candidate?.finishReason,hasText:Boolean(rawText),textLength:rawText.length}));throw new Error("Invalid semantic score")}
    affinity=Math.max(0,Math.min(100,Math.round(affinity)));
-  }catch(error){console.error("semantic evaluation failed",String(error));return json({error:"Non è stato possibile valutare semanticamente l'indizio. Riprova."},502)}
+  }catch(error){console.error("semantic evaluation failed",String(error));return json({error:"Non è stato possibile completare la valutazione semantica. Riprova."},502)}
   const {data:recorded,error:recordError}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:affinity});
   if(recordError){
    if(recordError.message.includes("NOT_PROPOSER"))return json({error:"Solo il proponente può inserire un indizio."},403);
