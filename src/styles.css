@@ -1211,7 +1211,7 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   display:flex!important;
   flex-direction:column!important;
   align-items:stretch!important;
-  gap:18px!important;
+  gap:24px!important;
 }
 .envelope-card--opened .envelope-art--open{
   display:block!important;
@@ -1222,8 +1222,8 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   height:auto!important;
   aspect-ratio:1.42!important;
   min-height:0!important;
-  margin:0 auto 18px!important;
-  overflow:visible!important;
+  margin:0 auto 46px!important;
+  overflow:hidden!important;
   animation:openEnvelope .72s .08s both!important;
   z-index:0!important;
   flex:none!important;
@@ -1236,7 +1236,7 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   width:100%!important;
   min-height:0!important;
   margin:0!important;
-  padding:12px 12px 0!important;
+  padding:18px 12px 0!important;
   transform:none!important;
   z-index:1!important;
 }
