@@ -1306,3 +1306,97 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 @keyframes selectionWait{from{opacity:.55}to{opacity:1}}
 @media(max-width:560px){.selection-turn-banner{padding:14px;gap:11px}.selection-player-progress{grid-template-columns:1fr 1fr}.selection-player{padding:9px 8px;gap:6px}.selection-player small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.selection-turn-banner--mine,.selection-player--active .selection-player-indicator{animation:none}}
+
+
+/* Scelta busta: presentazione immersiva, senza pannelli da modulo */
+.selection-intro{
+  max-width:680px;
+  margin:0 auto 10px!important;
+  color:#b9c3b9!important;
+  text-align:center;
+  font-size:13px!important;
+  line-height:1.7!important;
+}
+.selection-turn-banner{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:17px;
+  width:fit-content;
+  max-width:100%;
+  min-width:min(100%,390px);
+  margin:26px auto 34px;
+  padding:12px 24px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  text-align:center;
+}
+.selection-turn-banner::before,
+.selection-turn-banner::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  width:clamp(18px,7vw,72px);
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(218,184,119,.72));
+}
+.selection-turn-banner::before{right:100%}
+.selection-turn-banner::after{left:100%;transform:rotate(180deg)}
+.selection-turn-banner--mine{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  animation:selectionHeroIn .65s cubic-bezier(.2,.8,.2,1) both;
+}
+.selection-turn-banner--done{background:transparent;border:0}
+.selection-turn-emblem{
+  display:grid;
+  place-items:center;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  color:#e7c783;
+  font:30px/1 Georgia,serif;
+  text-shadow:0 0 18px rgba(220,180,105,.45);
+  animation:selectionEmblem 2.2s ease-in-out infinite;
+}
+.selection-turn-copy{display:flex;flex-direction:column;align-items:center;gap:6px}
+.selection-turn-copy strong{
+  color:#f2d69d;
+  font:700 clamp(19px,3vw,27px)/1.15 'Playfair Display',Georgia,serif;
+  letter-spacing:1.5px;
+  text-shadow:0 2px 18px rgba(0,0,0,.4);
+}
+.selection-turn-name{
+  color:#fff8e9;
+  font:600 clamp(21px,3.2vw,30px)/1.1 'Playfair Display',Georgia,serif;
+  text-shadow:0 2px 16px rgba(216,177,106,.22);
+}
+.selection-turn-copy small{
+  margin-top:2px;
+  color:#c6c5b9;
+  font-size:12px;
+  letter-spacing:.35px;
+}
+.selection-turn-banner--done .selection-turn-copy strong{color:#d8c28e}
+@keyframes selectionHeroIn{
+  from{opacity:0;transform:translateY(12px) scale(.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes selectionEmblem{
+  0%,100%{transform:translateY(0) rotate(-3deg);filter:brightness(.9)}
+  50%{transform:translateY(-4px) rotate(3deg);filter:brightness(1.2)}
+}
+@media(max-width:560px){
+  .selection-turn-banner{min-width:0;width:100%;gap:10px;margin:22px auto 28px;padding:10px 4px}
+  .selection-turn-banner::before,.selection-turn-banner::after{width:15px}
+  .selection-turn-emblem{flex-basis:32px;width:32px;height:32px;font-size:25px}
+  .selection-turn-copy strong{font-size:20px}
+  .selection-turn-copy small{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .selection-turn-banner--mine,.selection-turn-emblem{animation:none!important}
+}
