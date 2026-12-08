@@ -134,7 +134,7 @@ export default function App() {
   useEffect(() => {
     if (!room || !supabase) return;
     void refreshState();
-    const timer = window.setInterval(() => { void refreshState(); }, 2500);
+    const timer = window.setInterval(() => { void refreshState(); }, 1500);
     return () => window.clearInterval(timer);
   }, [room, refreshState]);
 
