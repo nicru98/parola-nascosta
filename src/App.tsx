@@ -265,7 +265,12 @@ export default function App() {
   function submitClue(event: FormEvent) {
     event.preventDefault();
     if (!state?.turn) { setMessage("Non risulta un turno attivo. Attendi l'aggiornamento della partita."); return; }
+    const normalizedClue = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
     if (!clueText.trim()) { setMessage("Scrivi prima il tuo indizio."); return; }
+    if (state.clues.some(clue => normalizedClue(clue.clue_text) === normalizedClue(clueText))) {
+      setMessage("Hai già utilizzato questo indizio in questo turno. Prova con un'associazione diversa.");
+      return;
+    }
     void invokeAction({ action: "submit_clue", turnId: state.turn.id, clueText: clueText.trim() }, () => setClueText(""));
   }
   function submitAnswer(event: FormEvent) {
@@ -393,7 +398,7 @@ export default function App() {
             <h2>{state.turn.status==="guessing"?"I concorrenti stanno dando le risposte":isProposer?"Sei il proponente":`${proposerName} sta dando gli indizi`}</h2>
             {isProposer && state.secretWord && <div className="secret-word"><small>LA TUA PAROLA SEGRETA</small><strong>{state.secretWord}</strong></div>}
             <div className="clue-feed">{state.clues.map((clue,index)=><div className="clue-item" key={clue.id}><span>INDIZIO {index+1}</span><p>{clue.clue_text}</p>{clue.affinity_percent!==null&&<small>Affinità: {clue.affinity_percent}%</small>}</div>)}</div>
-            {isProposer && state.turn.status==="clue" && <form className="game-form" onSubmit={submitClue}><label htmlFor="clueText">Scrivi un indizio</label><textarea id="clueText" maxLength={280} value={clueText} onChange={e=>setClueText(e.target.value)} placeholder="Quale indizio può avvicinare gli altri alla parola?" /><button className="button" disabled={busy||!clueText.trim()}>Invia indizio</button><small>Il tentativo si sblocca quando il servizio semantico conferma almeno il 95% di affinità.</small></form>}
+            {isProposer && state.turn.status==="clue" && <form className="game-form" onSubmit={submitClue}><label htmlFor="clueText">Scrivi un indizio</label><textarea id="clueText" maxLength={280} value={clueText} onChange={e=>setClueText(e.target.value)} placeholder="Quale indizio può avvicinare gli altri alla parola?" /><button className="button" disabled={busy||!clueText.trim()}>Invia indizio</button><small>Gli indizi restano visibili anche dopo i tentativi errati. Non puoi ripetere un indizio già usato nello stesso turno. Il tentativo si sblocca al 95% di affinità.</small></form>}
             {!isProposer && state.turn.status==="clue" && <div className="waiting-panel">In attesa di un indizio che raggiunga la soglia del 95%…</div>}
             {state.turn.status==="guessing" && (isProposer ? <div className="waiting-panel">Gli altri giocatori stanno inviando le risposte in segreto.</div> :
               state.turn.myAnswerSubmitted ? <div className="selection-confirmed"><span>✓</span><div><strong>Risposta inviata</strong><small>Resterà segreta fino alla rivelazione simultanea.</small></div></div> :
