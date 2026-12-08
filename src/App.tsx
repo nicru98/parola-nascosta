@@ -18,7 +18,7 @@ type GameState = {
   room: { id: string; code: string; status: string; timer_seconds: number;
     current_round: number; current_turn: number; turn_deadline: string | null; host_user_id: string };
   players: Player[]; isHost: boolean; ownPlayerId: string; ownChoice: { envelope_code: string; word_option_id: string } | null;
-  selectedCount: number; envelopes: Envelope[]; ownEnvelope: { id: string; code: string; words: { id: string; word: string }[] } | null; canReserveEnvelope: boolean; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
+  selectedCount: number; selectionPlayerName: string | null; selectedPlayerIds: string[]; envelopes: Envelope[]; ownEnvelope: { id: string; code: string; words: { id: string; word: string }[] } | null; canReserveEnvelope: boolean; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
   secretWord: string | null; revealed: Revealed | null; previousAnswers?: PreviousAnswers | null;
 };
 type Phase = "checking" | "ready" | "missing" | "error";
@@ -354,8 +354,14 @@ export default function App() {
           </>}
 
           {state.room.status === "word_selection" && <>
-            <div className="card-kicker">ROUND {state.room.current_round===2?2:1} · SCELTA SEGRETA</div><h2>{state.room.current_round===2?"Nuovo round, nuova busta":"Scegli la tua busta"}</h2>
-            <p>{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla."}</p>
+            <div className="card-kicker">ROUND {state.room.current_round===2?2:1} · SCELTA SEGRETA</div><h2>{state.room.current_round===2?"Nuovo round, nuova busta":"Scelta della busta"}</h2>
+            <p>{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla."}
+            <div className={`selection-turn-banner ${state.canReserveEnvelope ? "selection-turn-banner--mine" : ""} ${state.ownChoice ? "selection-turn-banner--done" : ""}`}>
+              <span className="selection-turn-icon">{state.ownChoice ? "✓" : state.canReserveEnvelope || state.ownEnvelope ? "✦" : "…"}</span>
+              <div><strong>{state.ownChoice ? "HAI COMPLETATO LA TUA SCELTA" : state.canReserveEnvelope ? "TOCCA A TE!" : state.ownEnvelope ? "SCEGLI LA TUA PAROLA" : `${state.selectionPlayerName ?? "Un concorrente"} sta scegliendo la sua busta…`}</strong>
+              <small>{state.ownChoice ? "La tua parola è custodita in segreto." : state.canReserveEnvelope ? "Scegli una busta tra quelle disponibili." : state.ownEnvelope ? "Apri la tua busta e seleziona una parola." : "Attendi il tuo turno: tra poco toccherà a te."}</small></div>
+            </div>
+            <div className="selection-player-progress">{state.players.map(player => { const chosen=state.selectedPlayerIds.includes(player.id); const choosing=player.display_name===state.selectionPlayerName && !chosen; return <div className={`selection-player ${chosen?"selection-player--done":choosing?"selection-player--active":""}`} key={player.id}><span className="selection-player-indicator">{chosen?"✓":choosing?"…":"·"}</span><span>{player.display_name}</span><small>{chosen?"SCELTA FATTA":choosing?"STA SCEGLIENDO":"IN ATTESA"}</small></div>; })}</div></p>
             {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola per questo round è custodita in segreto. La scelta è definitiva.</small></div></div> :
               state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card envelope-card--opened">
                 <div className="envelope-art envelope-art--open" aria-hidden="true"><span className="envelope-number">{state.ownEnvelope.code}</span><span className="envelope-flap"/><span className="envelope-pocket"/></div>
