@@ -55,6 +55,7 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [serverClockOffset, setServerClockOffset] = useState(0);
   const [showTimeoutNotice, setShowTimeoutNotice] = useState(false);
 
   useEffect(() => {
@@ -116,9 +117,17 @@ export default function App() {
 
   const refreshState = useCallback(async () => {
     if (!room || !supabase) return;
+    const requestStartedAt = Date.now();
     const { data, error } = await supabase.functions.invoke("game-api", { body: { action: "get_game_state", roomId: room.id } });
+    const requestFinishedAt = Date.now();
     if (error) { setMessage(error.message || "Impossibile aggiornare la partita."); return; }
-    if (data?.room) setState(data as GameState);
+    if (data?.room) {
+      if (data.serverNow) {
+        const midpoint = requestStartedAt + (requestFinishedAt - requestStartedAt) / 2;
+        setServerClockOffset(new Date(data.serverNow).getTime() - midpoint);
+      }
+      setState(data as GameState);
+    }
   }, [room]);
 
   useEffect(() => {
@@ -142,8 +151,8 @@ export default function App() {
   const remainingSeconds = useMemo(() => {
     const deadline = state?.turn?.status === "guessing" ? (state.turn.deadline_at ?? state.room.turn_deadline) : null;
     if (!deadline) return null;
-    return Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000));
-  }, [state, now]);
+    return Math.max(0, Math.ceil((new Date(deadline).getTime() - (now + serverClockOffset)) / 1000));
+  }, [state, now, serverClockOffset]);
   const timerUrgencyStyle = useMemo(() => {
     if (remainingSeconds === null || remainingSeconds > 30) return undefined;
     const progress = (30 - remainingSeconds) / 30;
