@@ -183,7 +183,7 @@ Deno.serve(async(req:Request)=>{
   const {data:member}=await admin.from("room_players").select("id").eq("room_id",turn.room_id).eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if(!member)return json({error:"Non fai parte di questa stanza."},403);
   if(turn.proposer_player_id!==member.id)return json({error:"Solo il proponente può inserire un indizio."},403);
-  if(turn.status!=="clue"||!turn.deadline_at||new Date(turn.deadline_at).getTime()<=Date.now())return json({error:"Il tempo per inserire indizi è terminato."},409);
+  if(turn.status!=="clue"||(turn.deadline_at&&new Date(turn.deadline_at).getTime()<=Date.now()))return json({error:"La fase degli indizi è chiusa."},409);
   const apiKey=Deno.env.get("GEMINI_API_KEY");
   if(!apiKey)return json({error:"Il calcolo semantico non è ancora configurato. Serve collegare la chiave del servizio AI nelle impostazioni sicure di Supabase."},503);
   const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_option_id").eq("id",turn.secret_choice_id).single();
