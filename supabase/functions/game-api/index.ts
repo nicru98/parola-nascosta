@@ -128,7 +128,7 @@ Deno.serve(async(req:Request)=>{
 
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).eq("round_no",room.selection_round??1).maybeSingle();
   const {count:selectedCount}=await admin.from("secret_word_choices").select("id,room_players!inner(id)",{count:"exact",head:true}).eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).eq("room_players.is_active",true);
-  let envelopes:any[]=[],ownEnvelope:any=null,canReserveEnvelope=false;
+  let envelopes:any[]=[],ownEnvelope:any=null,canReserveEnvelope=false,selectionPlayerName:string|null=null,selectedPlayerIds:string[]=[];
   if(room.status==="word_selection"){
    const {data:envelopeRows}=await admin.from("room_envelopes").select("id,envelope_no,assigned_player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).order("envelope_no");
    envelopes=(envelopeRows??[]).map((e:any)=>({id:e.id,code:String(e.envelope_no),available:!e.assigned_player_id}));
@@ -137,10 +137,12 @@ Deno.serve(async(req:Request)=>{
     const {data:words}=await admin.from("room_envelope_words").select("word_option_id,word_options(id,word)").eq("envelope_id",mine.id);
     ownEnvelope={id:mine.id,code:String(mine.envelope_no),words:(words??[]).map((x:any)=>({id:x.word_options.id,word:x.word_options.word}))};
    } else if(!ownChoice){
-    const {data:next}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("is_active",true).order("seat_no");
+    const {data:next}=await admin.from("room_players").select("id,display_name").eq("room_id",roomId).eq("is_active",true).order("seat_no");
     const {data:choices}=await admin.from("secret_word_choices").select("player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1);
     const completed=new Set((choices??[]).map((c:any)=>c.player_id));
+    selectedPlayerIds=[...(completed)];
     const firstPending=(next??[]).find((p:any)=>!completed.has(p.id));
+    selectionPlayerName=firstPending?.display_name??null;
     const pendingHasEnvelope=(envelopeRows??[]).some((e:any)=>e.assigned_player_id===firstPending?.id);
     canReserveEnvelope=firstPending?.id===membership.id&&!pendingHasEnvelope;
    }
@@ -181,7 +183,7 @@ Deno.serve(async(req:Request)=>{
    const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
    revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,timedOut:previous.status==="expired",answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
   }
-  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed,previousAnswers});
+  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectionPlayerName,selectedPlayerIds,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed,previousAnswers});
  }
 
 
