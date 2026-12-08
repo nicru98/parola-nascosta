@@ -199,11 +199,11 @@ Deno.serve(async(req:Request)=>{
   if(turn.status!=="clue"||(turn.deadline_at&&new Date(turn.deadline_at).getTime()<=Date.now()))return json({error:"La fase degli indizi è chiusa."},409);
   const apiKey=Deno.env.get("GEMINI_API_KEY");
   if(!apiKey)return json({error:"Il calcolo semantico non è ancora configurato. Serve collegare la chiave del servizio AI nelle impostazioni sicure di Supabase."},503);
-  const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_option_id").eq("id",turn.secret_choice_id).single();
-  if(choiceError||!choice)return json({error:"Parola segreta non trovata."},500);
-  const {data:wordRow,error:wordError}=await admin.from("word_options").select("word").eq("id",choice.word_option_id).single();
-  if(wordError||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
+  const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_options!secret_word_choices_word_option_id_fkey(word)").eq("id",turn.secret_choice_id).single();
+  const wordRow=(choice as any)?.word_options;
+  if(choiceError||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
   let affinity:number;
+  const semanticStartedAt=Date.now();
   try{
    const requestBody={systemInstruction:{parts:[{text:"Valuta in italiano quanto l’indizio fa pensare spontaneamente alla parola segreta, come in un gioco di associazioni. Non limitarti ai sinonimi: considera legami culturali e contestuali, ingredienti, occasioni tipiche, oggetti caratteristici e modi di servizio. Usa tutta la scala: 0-15 nessun legame; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte e immediato; 95-100 quasi inevitabile o distintivo. Un ingrediente o un contesto molto tipico può valere 90-99. Anche un contrario diretto, convenzionale e inequivocabile (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) vale in genere 90-98; un contrasto soggettivo o occasionale no. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala, non suggeriscono la parola da indovinare. Restituisci soltanto un oggetto JSON con affinity, numero intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizio: "+clueText}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
    let aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
@@ -223,7 +223,9 @@ Deno.serve(async(req:Request)=>{
    affinity=Number(parsed?.affinity);
    if(!Number.isFinite(affinity)){console.error("semantic response invalid",JSON.stringify({finishReason:candidate?.finishReason,hasText:Boolean(rawText),textLength:rawText.length}));throw new Error("Invalid semantic score")}
    affinity=Math.max(0,Math.min(100,Math.round(affinity)));
+   console.log("submit_clue semantic_ms",Date.now()-semanticStartedAt);
   }catch(error){console.error("semantic evaluation failed",String(error));return json({error:"Non è stato possibile completare la valutazione semantica. Riprova."},502)}
+  const recordStartedAt=Date.now();
   const {data:recorded,error:recordError}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:affinity});
   if(recordError){
    if(recordError.message.includes("NOT_PROPOSER"))return json({error:"Solo il proponente può inserire un indizio."},403);
@@ -231,6 +233,7 @@ Deno.serve(async(req:Request)=>{
    console.error("record_turn_clue failed",recordError.code);
    return json({error:"Non è stato possibile salvare l'indizio."},500);
   }
+  console.log("submit_clue record_ms",Date.now()-recordStartedAt);
   return json({affinity,unlocked:Boolean(recorded?.unlocked),guessRound:recorded?.guessRound??recorded?.guess_round??null});
  }
 
