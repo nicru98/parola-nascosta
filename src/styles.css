@@ -1280,3 +1280,29 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 @keyframes timeoutNoticeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 .fixed-timer-note{margin:12px 0;padding:12px 14px;border-radius:9px;background:rgba(200,168,109,.1);color:inherit}
 .fixed-timer-note strong{color:#b9955d}
+
+
+/* Turno di scelta busta: banner e avanzamento concorrenti */
+.selection-turn-banner{display:flex;align-items:center;gap:15px;margin:22px 0 18px;padding:17px 19px;border:1px solid rgba(200,168,109,.38);border-radius:10px;background:linear-gradient(110deg,rgba(200,168,109,.12),rgba(200,168,109,.045));text-align:left;}
+.selection-turn-banner--mine{border-color:rgba(207,170,98,.85);background:linear-gradient(110deg,rgba(207,170,98,.24),rgba(200,168,109,.08));box-shadow:0 0 22px rgba(207,170,98,.1);animation:selectionBannerIn .4s ease both;}
+.selection-turn-banner--done{border-color:rgba(107,157,117,.5);background:rgba(107,157,117,.09);}
+.selection-turn-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:rgba(200,168,109,.16);color:#e5c88f;font-size:23px;font-weight:800;}
+.selection-turn-banner--mine .selection-turn-icon{background:rgba(207,170,98,.25);}
+.selection-turn-banner strong,.selection-turn-banner small{display:block;}
+.selection-turn-banner strong{color:#f0d39a;font-size:13px;letter-spacing:1.2px;}
+.selection-turn-banner small{margin-top:5px;color:#c5c9bf;font-size:12px;}
+.selection-player-progress{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin:0 0 20px;}
+.selection-player{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 11px;border:1px solid rgba(200,168,109,.15);border-radius:7px;background:rgba(255,255,255,.025);text-align:left;}
+.selection-player-indicator{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.07);color:#b9bdb4;font-weight:800;}
+.selection-player>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8e5db;font-size:12px;}
+.selection-player small{margin-left:auto;color:#9da69b;font-size:8px;font-weight:800;letter-spacing:.7px;white-space:nowrap;}
+.selection-player--done{border-color:rgba(107,157,117,.32);background:rgba(107,157,117,.07);}
+.selection-player--done .selection-player-indicator{background:rgba(107,157,117,.2);color:#a7d0a8;}
+.selection-player--done small{color:#a7d0a8;}
+.selection-player--active{border-color:rgba(207,170,98,.7);background:rgba(207,170,98,.13);box-shadow:0 0 14px rgba(207,170,98,.08);}
+.selection-player--active .selection-player-indicator{background:rgba(207,170,98,.2);color:#f0d39a;animation:selectionWait 1.4s ease-in-out infinite alternate;}
+.selection-player--active small{color:#f0d39a;}
+@keyframes selectionBannerIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes selectionWait{from{opacity:.55}to{opacity:1}}
+@media(max-width:560px){.selection-turn-banner{padding:14px;gap:11px}.selection-player-progress{grid-template-columns:1fr 1fr}.selection-player{padding:9px 8px;gap:6px}.selection-player small{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.selection-turn-banner--mine,.selection-player--active .selection-player-indicator{animation:none}}
