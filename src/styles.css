@@ -1222,7 +1222,7 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   height:auto!important;
   aspect-ratio:1.42!important;
   min-height:0!important;
-  margin:0 auto 58px!important;
+  margin:0 auto 26px!important;
   overflow:visible!important;
   animation:openEnvelopeLower .72s .08s both!important;
   z-index:0!important;
@@ -1256,9 +1256,14 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 
 /* La busta si apre e viene posizionata più in basso, lasciando libero il titolo */
 @keyframes openEnvelopeLower{
-  0%{transform:translateY(34px) scale(.94);opacity:.3}
-  45%{transform:translateY(17px) scale(1.035)}
-  100%{transform:translateY(24px) scale(1);opacity:1}
+  0%{transform:scale(.94);opacity:.3}
+  45%{transform:scale(1.035)}
+  100%{transform:scale(1);opacity:1}
+}
+.envelope-grid:has(.envelope-card--opened){
+  margin-top:104px!important;
+  padding-top:24px!important;
+  overflow:visible!important;
 }
 .envelope-card--opened .envelope-art--open .envelope-flap{
   transform:rotateX(180deg)!important;
