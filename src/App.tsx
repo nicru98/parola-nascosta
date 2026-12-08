@@ -13,12 +13,13 @@ type Revealed = {
   round: number; turn: number; word: string | null; timedOut?: boolean;
   answers: { answer: string; correct: boolean; playerName: string }[];
 };
+type PreviousAnswers = { guessRound: number; answers: { answer: string; correct: boolean; playerName: string }[] };
 type GameState = {
   room: { id: string; code: string; status: string; timer_seconds: number;
     current_round: number; current_turn: number; turn_deadline: string | null; host_user_id: string };
   players: Player[]; isHost: boolean; ownPlayerId: string; ownChoice: { envelope_code: string; word_option_id: string } | null;
   selectedCount: number; envelopes: Envelope[]; ownEnvelope: { id: string; code: string; words: { id: string; word: string }[] } | null; canReserveEnvelope: boolean; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
-  secretWord: string | null; revealed: Revealed | null;
+  secretWord: string | null; revealed: Revealed | null; previousAnswers?: PreviousAnswers | null;
 };
 type Phase = "checking" | "ready" | "missing" | "error";
 
@@ -373,7 +374,7 @@ export default function App() {
           </>}
           {state.room.status === "playing" && state.turn && <>
             <div className="game-status-line"><div className="card-kicker">ROUND {state.turn.round_no} · TURNO {state.turn.turn_no}</div>{state.turn.status==="guessing" && <div className={`countdown ${remainingSeconds!==null&&remainingSeconds<=30?"countdown--urgent":""} ${remainingSeconds!==null&&remainingSeconds<=10?"countdown--critical":""}`} style={timerUrgencyStyle} aria-live="polite">{remainingSeconds===null?"02:00":`${Math.floor(remainingSeconds/60).toString().padStart(2,"0")}:${(remainingSeconds%60).toString().padStart(2,"0")}`}</div>}</div>
-            <h2>{isProposer?"Sei il proponente":`${proposerName} sta dando gli indizi`}</h2>
+            <h2>{state.turn.status==="guessing"?"I concorrenti stanno dando le risposte":isProposer?"Sei il proponente":`${proposerName} sta dando gli indizi`}</h2>
             {isProposer && state.secretWord && <div className="secret-word"><small>LA TUA PAROLA SEGRETA</small><strong>{state.secretWord}</strong></div>}
             <div className="clue-feed">{state.clues.map((clue,index)=><div className="clue-item" key={clue.id}><span>INDIZIO {index+1}</span><p>{clue.clue_text}</p>{clue.affinity_percent!==null&&<small>Affinità: {clue.affinity_percent}%</small>}</div>)}</div>
             {isProposer && state.turn.status==="clue" && <form className="game-form" onSubmit={submitClue}><label htmlFor="clueText">Scrivi un indizio</label><textarea id="clueText" maxLength={280} value={clueText} onChange={e=>setClueText(e.target.value)} placeholder="Quale indizio può avvicinare gli altri alla parola?" /><button className="button" disabled={busy||!clueText.trim()}>Invia indizio</button><small>Il tentativo si sblocca quando il servizio semantico conferma almeno il 95% di affinità.</small></form>}
@@ -381,6 +382,7 @@ export default function App() {
             {state.turn.status==="guessing" && (isProposer ? <div className="waiting-panel">Gli altri giocatori stanno inviando le risposte in segreto.</div> :
               state.turn.myAnswerSubmitted ? <div className="selection-confirmed"><span>✓</span><div><strong>Risposta inviata</strong><small>Resterà segreta fino alla rivelazione simultanea.</small></div></div> :
               <form className="game-form" onSubmit={submitAnswer}><label htmlFor="answerText">Qual è la parola?</label><input id="answerText" maxLength={120} value={answerText} onChange={e=>setAnswerText(e.target.value)} placeholder="Scrivi la tua risposta…" /><button className="button" disabled={busy||!answerText.trim()}>Invia risposta segreta</button></form>)}
+            {state.previousAnswers && <div className="reveal-panel"><div className="card-kicker">RISPOSTE DEL TENTATIVO PRECEDENTE</div>{state.previousAnswers.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
             {state.revealed && <div className="reveal-panel">{showTimeoutNotice && state.revealed.timedOut && <div className="timeout-notice" role="status">⏱ TEMPO SCADUTO! Le risposte sono state chiuse.</div>}<div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
           </>}
           {state.room.status === "finished" && <div className="final-screen">
