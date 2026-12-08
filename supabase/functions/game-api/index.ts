@@ -13,6 +13,30 @@ Deno.serve(async(req:Request)=>{
  if(authError||!user)return json({error:"Sessione non valida"},401);
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  let input:{action?:string;[key:string]:unknown};try{input=await req.json()}catch{return json({error:"JSON non valido"},400)}
+
+ if(input.action==="benchmark_semantic"){
+  if(input.confirmBenchmark!=="PAROLA-NASCOSTA-AB-TEST-2026")return json({error:"Test non autorizzato."},403);
+  const apiKey=Deno.env.get("GEMINI_API_KEY");
+  if(!apiKey)return json({error:"GEMINI_API_KEY non configurata."},503);
+  const systemText="Valuta in italiano quanto l’indizio fa pensare spontaneamente alla parola segreta, come in un gioco di associazioni. Non limitarti ai sinonimi: considera legami culturali e contestuali, ingredienti, occasioni tipiche, oggetti caratteristici e modi di servizio. Usa tutta la scala: 0-15 nessun legame; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte e immediato; 95-100 quasi inevitabile o distintivo. Un ingrediente o un contesto molto tipico può valere 90-99. Anche un contrario diretto, convenzionale e inequivocabile (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) vale in genere 90-98; un contrasto soggettivo o occasionale no. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala, non suggeriscono la parola da indovinare. Restituisci soltanto un oggetto JSON con affinity, numero intero da 0 a 100.";
+  const cases=[{word:"TORTA",clue:"CIOCCOLATO"},{word:"TORTA",clue:"CANDELINE"},{word:"TORTA",clue:"NONNA"},{word:"CALDO",clue:"FREDDO"}];
+  const models=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
+  const results:any[]=[];
+  for(const model of models){
+   for(const test of cases){
+    const started=Date.now();
+    try{
+     const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:systemText}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+test.word+"\\nIndizio: "+test.clue}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}}),signal:AbortSignal.timeout(20000)});
+     const elapsedMs=Date.now()-started;
+     if(!response.ok){const detail=(await response.text()).slice(0,240);results.push({model,word:test.word,clue:test.clue,elapsedMs,httpStatus:response.status,error:detail});continue}
+     const payload=await response.json();const candidate=payload.candidates?.[0];const raw=candidate?.content?.parts?.map((part:any)=>part.text??"").join("").trim()??"";
+     let parsed:any=null;try{parsed=JSON.parse(raw)}catch{const match=raw.match(/"affinity"\\s*:\\s*(\\d{1,3})/);if(match)parsed={affinity:Number(match[1])}}
+     results.push({model,word:test.word,clue:test.clue,elapsedMs,affinity:Number.isFinite(Number(parsed?.affinity))?Number(parsed.affinity):null,finishReason:candidate?.finishReason??null});
+    }catch(error){results.push({model,word:test.word,clue:test.clue,elapsedMs:Date.now()-started,error:String(error).slice(0,180)})}
+   }
+  }
+  return json({benchmark:"semantic-model-ab",results,completedAt:new Date().toISOString()});
+ }
  if(input.action==="create_room"){
   const displayName=String(input.displayName??"").trim().slice(0,24),requestedTimer=Number(input.timerSeconds??120),timerSeconds=[60,120,180,240,300].includes(requestedTimer)?requestedTimer:120;
   if(!displayName)return json({error:"Nome giocatore obbligatorio"},400);
