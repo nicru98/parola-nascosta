@@ -55,6 +55,7 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [showTimeoutNotice, setShowTimeoutNotice] = useState(false);
 
   useEffect(() => {
     const invitedRoom = new URLSearchParams(window.location.search).get("room");
@@ -131,6 +132,12 @@ export default function App() {
     const interval = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(interval);
   }, []);
+  useEffect(() => {
+    if (!state?.revealed?.timedOut) return;
+    setShowTimeoutNotice(true);
+    const timeout = window.setTimeout(() => setShowTimeoutNotice(false), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [state?.revealed?.round, state?.revealed?.turn, state?.revealed?.timedOut]);
 
   const remainingSeconds = useMemo(() => {
     const deadline = state?.turn?.status === "guessing" ? (state.turn.deadline_at ?? state.room.turn_deadline) : null;
@@ -361,7 +368,7 @@ export default function App() {
             {state.turn.status==="guessing" && (isProposer ? <div className="waiting-panel">Gli altri giocatori stanno inviando le risposte in segreto.</div> :
               state.turn.myAnswerSubmitted ? <div className="selection-confirmed"><span>✓</span><div><strong>Risposta inviata</strong><small>Resterà segreta fino alla rivelazione simultanea.</small></div></div> :
               <form className="game-form" onSubmit={submitAnswer}><label htmlFor="answerText">Qual è la parola?</label><input id="answerText" maxLength={120} value={answerText} onChange={e=>setAnswerText(e.target.value)} placeholder="Scrivi la tua risposta…" /><button className="button" disabled={busy||!answerText.trim()}>Invia risposta segreta</button></form>)}
-            {state.revealed && <div className="reveal-panel">{state.revealed.timedOut && <div className="timeout-notice" role="status">⏱ TEMPO SCADUTO! Le risposte sono state chiuse.</div>}<div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
+            {state.revealed && <div className="reveal-panel">{showTimeoutNotice && state.revealed.timedOut && <div className="timeout-notice" role="status">⏱ TEMPO SCADUTO! Le risposte sono state chiuse.</div>}<div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
           </>}
           {state.room.status === "finished" && <div className="final-screen">
             <div className="final-heading"><div className="card-kicker">FINE PARTITA · GAME OVER</div><h2>La classifica finale</h2><p>Due round, tante parole… e qualcuno che dovrebbe cambiare hobby.</p></div>
