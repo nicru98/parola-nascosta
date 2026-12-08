@@ -14,9 +14,9 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  let input:{action?:string;[key:string]:unknown};try{input=await req.json()}catch{return json({error:"JSON non valido"},400)}
  if(input.action==="create_room"){
-  const displayName=String(input.displayName??"").trim().slice(0,24),timerSeconds=Number(input.timerSeconds??180);
+  const displayName=String(input.displayName??"").trim().slice(0,24),timerSeconds=120;
   if(!displayName)return json({error:"Nome giocatore obbligatorio"},400);
-  if(![60,120,180,240,300].includes(timerSeconds))return json({error:"Timer non valido"},400);
+  
   let room:{id:string;code:string;status:string;timer_seconds:number}|null=null;let lastError:{code?:string}|null=null;
   for(let i=0;i<4;i++){const code=crypto.randomUUID().replaceAll("-","").slice(0,6).toUpperCase();const r=await admin.from("rooms").insert({code,host_user_id:user.id,timer_seconds:timerSeconds}).select("id,code,status,timer_seconds").single();if(!r.error){room=r.data;lastError=null;break}lastError=r.error;if(r.error.code!=="23505")break}
   if(!room){console.error("create_room failed",lastError?.code);return json({error:"Non è stato possibile creare la stanza. Riprova."},500)}
@@ -111,8 +111,17 @@ Deno.serve(async(req:Request)=>{
 
  if(input.action==="get_game_state"){
   const roomId=String(input.roomId??"");
-  const {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,selection_round,turn_deadline,host_user_id").eq("id",roomId).single();
+  let {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,selection_round,turn_deadline,host_user_id").eq("id",roomId).single();
   if(roomError||!room)return json({error:"Stanza non trovata."},404);
+  if(room.status==="playing"){
+   const {data:dueTurn}=await admin.from("game_turns").select("id,status,deadline_at").eq("room_id",roomId).eq("round_no",room.current_round).eq("turn_no",room.current_turn).maybeSingle();
+   if(dueTurn?.status==="guessing"&&dueTurn.deadline_at&&new Date(dueTurn.deadline_at).getTime()<=Date.now()){
+    const {error:expireError}=await admin.rpc("expire_guess_round",{p_turn_id:dueTurn.id});
+    if(expireError)console.error("expire guess round failed",expireError.code);
+    const refreshed=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,selection_round,turn_deadline,host_user_id").eq("id",roomId).single();
+    if(refreshed.data)room=refreshed.data;
+   }
+  }
   const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).eq("is_active",true).order("seat_no");
   const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
@@ -159,7 +168,7 @@ Deno.serve(async(req:Request)=>{
    const ids=[...new Set(answerRows.map((a:any)=>a.player_id))];
    const {data:answerPlayers}=ids.length?await admin.from("room_players").select("id,display_name").in("id",ids):{data:[]};
    const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
-   revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
+   revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,timedOut:previous.status==="expired",answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
   }
   return json({room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
  }
