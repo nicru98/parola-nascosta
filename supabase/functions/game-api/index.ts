@@ -132,19 +132,19 @@ Deno.serve(async(req:Request)=>{
   if(room.status==="word_selection"){
    const {data:envelopeRows}=await admin.from("room_envelopes").select("id,envelope_no,assigned_player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).order("envelope_no");
    envelopes=(envelopeRows??[]).map((e:any)=>({id:e.id,code:String(e.envelope_no),available:!e.assigned_player_id}));
+   const {data:selectionChoices}=await admin.from("secret_word_choices").select("player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1);
+   selectedPlayerIds=(selectionChoices??[]).map((c:any)=>c.player_id);
+   const completedSelection=new Set(selectedPlayerIds);
+   const {data:selectionOrder}=await admin.from("room_players").select("id,display_name").eq("room_id",roomId).eq("is_active",true).order("seat_no");
+   const nextSelector=(selectionOrder??[]).find((p:any)=>!completedSelection.has(p.id));
+   selectionPlayerName=nextSelector?.display_name??null;
    const mine=(envelopeRows??[]).find((e:any)=>e.assigned_player_id===membership.id);
    if(mine){
     const {data:words}=await admin.from("room_envelope_words").select("word_option_id,word_options(id,word)").eq("envelope_id",mine.id);
     ownEnvelope={id:mine.id,code:String(mine.envelope_no),words:(words??[]).map((x:any)=>({id:x.word_options.id,word:x.word_options.word}))};
    } else if(!ownChoice){
-    const {data:next}=await admin.from("room_players").select("id,display_name").eq("room_id",roomId).eq("is_active",true).order("seat_no");
-    const {data:choices}=await admin.from("secret_word_choices").select("player_id").eq("room_id",roomId).eq("round_no",room.current_round===2?2:1);
-    const completed=new Set((choices??[]).map((c:any)=>c.player_id));
-    selectedPlayerIds=[...(completed)];
-    const firstPending=(next??[]).find((p:any)=>!completed.has(p.id));
-    selectionPlayerName=firstPending?.display_name??null;
-    const pendingHasEnvelope=(envelopeRows??[]).some((e:any)=>e.assigned_player_id===firstPending?.id);
-    canReserveEnvelope=firstPending?.id===membership.id&&!pendingHasEnvelope;
+    const pendingHasEnvelope=(envelopeRows??[]).some((e:any)=>e.assigned_player_id===nextSelector?.id);
+    canReserveEnvelope=nextSelector?.id===membership.id&&!pendingHasEnvelope;
    }
   }
   let turn:any=null,clues:any[]=[],secretWord:string|null=null,revealed:any=null;
