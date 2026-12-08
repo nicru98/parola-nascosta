@@ -1223,9 +1223,8 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
   aspect-ratio:1.42!important;
   min-height:0!important;
   margin:0 auto 18px!important;
-  overflow:hidden!important;
-  transform:none!important;
-  animation:none!important;
+  overflow:visible!important;
+  animation:openEnvelope .72s .08s both!important;
   z-index:0!important;
   flex:none!important;
 }
