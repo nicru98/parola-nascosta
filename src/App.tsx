@@ -10,7 +10,7 @@ type Turn = {
   guess_round: number; deadline_at: string | null; myAnswerSubmitted?: boolean;
 };
 type Revealed = {
-  round: number; turn: number; word: string | null;
+  round: number; turn: number; word: string | null; timedOut?: boolean;
   answers: { answer: string; correct: boolean; playerName: string }[];
 };
 type GameState = {
@@ -45,7 +45,7 @@ export default function App() {
   const [showEntryForm, setShowEntryForm] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
-  const [timerSeconds, setTimerSeconds] = useState(180);
+  const [timerSeconds] = useState(120);
   const [room, setRoom] = useState<GameState["room"] | null>(null);
   const [state, setState] = useState<GameState | null>(null);
   const [selectedWord, setSelectedWord] = useState("");
@@ -133,10 +133,17 @@ export default function App() {
   }, []);
 
   const remainingSeconds = useMemo(() => {
-    const deadline = state?.turn?.deadline_at ?? state?.room.turn_deadline;
+    const deadline = state?.turn?.status === "guessing" ? (state.turn.deadline_at ?? state.room.turn_deadline) : null;
     if (!deadline) return null;
     return Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000));
   }, [state, now]);
+  const timerUrgencyStyle = useMemo(() => {
+    if (remainingSeconds === null || remainingSeconds > 30) return undefined;
+    const progress = (30 - remainingSeconds) / 30;
+    const start = [196, 59, 50], end = [127, 23, 23];
+    const rgb = start.map((value, index) => Math.round(value + (end[index] - value) * progress));
+    return { color: `rgb(${rgb.join(",")})`, backgroundColor: `rgba(${rgb.join(",")},${0.12 + progress * 0.1})` };
+  }, [remainingSeconds]);
 
   async function invokeAction(body: Record<string, unknown>, success?: (data: any) => void) {
     if (!supabase) { setMessage("Connessione al server non disponibile. Ricarica la pagina."); return; }
@@ -284,10 +291,7 @@ export default function App() {
         <label htmlFor="displayName">Il tuo username</label>
         <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
         {mode === "create" ? <>
-          <label htmlFor="timer">Durata del timer</label>
-          <select id="timer" value={timerSeconds} onChange={e=>setTimerSeconds(Number(e.target.value))} disabled={phase !== "ready" || busy}>
-            <option value={60}>1 minuto</option><option value={120}>2 minuti</option><option value={180}>3 minuti</option><option value={240}>4 minuti</option><option value={300}>5 minuti</option>
-          </select>
+          <div className="fixed-timer-note">Tempo per le risposte: <strong>2 minuti</strong>. Nessun limite per gli indizi.</div>
         </> : <>
           <label htmlFor="roomCode">Codice stanza</label>
           <input id="roomCode" maxLength={6} placeholder="ES. A4K9Q2" value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} disabled={phase !== "ready" || busy}/>
@@ -348,7 +352,7 @@ export default function App() {
             {state.isHost && <button className="button button-secondary" disabled={busy||state.players.length<2||state.selectedCount!==state.players.length} onClick={startGame}>Tutti pronti · Inizia la partita →</button>}
           </>}
           {state.room.status === "playing" && state.turn && <>
-            <div className="game-status-line"><div className="card-kicker">ROUND {state.turn.round_no} · TURNO {state.turn.turn_no}</div><div className="countdown">{remainingSeconds===null?"—":`${Math.floor(remainingSeconds/60).toString().padStart(2,"0")}:${(remainingSeconds%60).toString().padStart(2,"0")}`}</div></div>
+            <div className="game-status-line"><div className="card-kicker">ROUND {state.turn.round_no} · TURNO {state.turn.turn_no}</div>{state.turn.status==="guessing" && <div className={`countdown ${remainingSeconds!==null&&remainingSeconds<=30?"countdown--urgent":""} ${remainingSeconds!==null&&remainingSeconds<=10?"countdown--critical":""}`} style={timerUrgencyStyle} aria-live="polite">{remainingSeconds===null?"02:00":`${Math.floor(remainingSeconds/60).toString().padStart(2,"0")}:${(remainingSeconds%60).toString().padStart(2,"0")}`}</div>}</div>
             <h2>{isProposer?"Sei il proponente":`${proposerName} sta dando gli indizi`}</h2>
             {isProposer && state.secretWord && <div className="secret-word"><small>LA TUA PAROLA SEGRETA</small><strong>{state.secretWord}</strong></div>}
             <div className="clue-feed">{state.clues.map((clue,index)=><div className="clue-item" key={clue.id}><span>INDIZIO {index+1}</span><p>{clue.clue_text}</p>{clue.affinity_percent!==null&&<small>Affinità: {clue.affinity_percent}%</small>}</div>)}</div>
@@ -357,7 +361,7 @@ export default function App() {
             {state.turn.status==="guessing" && (isProposer ? <div className="waiting-panel">Gli altri giocatori stanno inviando le risposte in segreto.</div> :
               state.turn.myAnswerSubmitted ? <div className="selection-confirmed"><span>✓</span><div><strong>Risposta inviata</strong><small>Resterà segreta fino alla rivelazione simultanea.</small></div></div> :
               <form className="game-form" onSubmit={submitAnswer}><label htmlFor="answerText">Qual è la parola?</label><input id="answerText" maxLength={120} value={answerText} onChange={e=>setAnswerText(e.target.value)} placeholder="Scrivi la tua risposta…" /><button className="button" disabled={busy||!answerText.trim()}>Invia risposta segreta</button></form>)}
-            {state.revealed && <div className="reveal-panel"><div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
+            {state.revealed && <div className="reveal-panel">{state.revealed.timedOut && <div className="timeout-notice" role="status">⏱ TEMPO SCADUTO! Le risposte sono state chiuse.</div>}<div className="card-kicker">ULTIMO TURNO · PAROLA RIVELATA</div><strong className="revealed-word">{state.revealed.word}</strong>{state.revealed.answers.map((a,i)=><div className="answer-row" key={i}><span>{a.playerName}</span><strong>{a.answer}</strong><em className={a.correct?"correct":"wrong"}>{a.correct?"CORRETTA":"ERRATA"}</em></div>)}</div>}
           </>}
           {state.room.status === "finished" && <div className="final-screen">
             <div className="final-heading"><div className="card-kicker">FINE PARTITA · GAME OVER</div><h2>La classifica finale</h2><p>Due round, tante parole… e qualcuno che dovrebbe cambiare hobby.</p></div>
