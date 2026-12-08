@@ -355,13 +355,15 @@ export default function App() {
 
           {state.room.status === "word_selection" && <>
             <div className="card-kicker">ROUND {state.room.current_round===2?2:1} · SCELTA SEGRETA</div><h2>{state.room.current_round===2?"Nuovo round, nuova busta":"Scelta della busta"}</h2>
-            <p>{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta in ordine di ingresso. Quando ne apri una, resta tua: non potrai cambiarla."}
-            <div className={`selection-turn-banner ${state.canReserveEnvelope ? "selection-turn-banner--mine" : ""} ${state.ownChoice ? "selection-turn-banner--done" : ""}`}>
-              <span className="selection-turn-icon">{state.ownChoice ? "✓" : state.canReserveEnvelope || state.ownEnvelope ? "✦" : "…"}</span>
-              <div><strong>{state.ownChoice ? "HAI COMPLETATO LA TUA SCELTA" : state.canReserveEnvelope ? "TOCCA A TE!" : state.ownEnvelope ? "SCEGLI LA TUA PAROLA" : `${state.selectionPlayerName ?? "Un concorrente"} sta scegliendo la sua busta…`}</strong>
-              <small>{state.ownChoice ? "La tua parola è custodita in segreto." : state.canReserveEnvelope ? "Scegli una busta tra quelle disponibili." : state.ownEnvelope ? "Apri la tua busta e seleziona una parola." : "Attendi il tuo turno: tra poco toccherà a te."}</small></div>
+            <p className="selection-intro">{state.room.current_round===2?"La prima parola non può essere riutilizzata. Scegli una nuova busta e una nuova parola per il secondo round.":"Le buste vengono scelte una alla volta. Quando ne apri una, resta tua: non potrai cambiarla."}</p>
+            <div className={`selection-turn-banner ${state.canReserveEnvelope || state.ownEnvelope ? "selection-turn-banner--mine" : ""} ${state.ownChoice ? "selection-turn-banner--done" : ""}`} aria-live="polite">
+              <span className="selection-turn-emblem" aria-hidden="true">{state.ownChoice ? "✦" : "✧"}</span>
+              <div className="selection-turn-copy">
+                <strong>{state.ownChoice ? "SCELTA COMPLETATA" : state.canReserveEnvelope || state.ownEnvelope ? "È IL TUO MOMENTO!" : "È IL TURNO DI…"}</strong>
+                {!state.ownChoice && !state.canReserveEnvelope && !state.ownEnvelope && <span className="selection-turn-name">{state.selectionPlayerName ?? "Un concorrente"}</span>}
+                <small>{state.ownChoice ? "La tua parola è al sicuro. Preparati a giocare." : state.canReserveEnvelope ? "Scegli la tua busta." : state.ownEnvelope ? "Ora scegli la parola che vuoi custodire." : "Sta scegliendo la sua busta…"}</small>
+              </div>
             </div>
-            <div className="selection-player-progress">{state.players.map(player => { const chosen=state.selectedPlayerIds.includes(player.id); const choosing=player.display_name===state.selectionPlayerName && !chosen; return <div className={`selection-player ${chosen?"selection-player--done":choosing?"selection-player--active":""}`} key={player.id}><span className="selection-player-indicator">{chosen?"✓":choosing?"…":"·"}</span><span>{player.display_name}</span><small>{chosen?"SCELTA FATTA":choosing?"STA SCEGLIENDO":"IN ATTESA"}</small></div>; })}</div></p>
             {state.ownChoice ? <div className="selection-confirmed"><span>✓</span><div><strong>Scelta registrata</strong><small>La tua parola per questo round è custodita in segreto. La scelta è definitiva.</small></div></div> :
               state.ownEnvelope ? <div className="envelope-grid"><div className="envelope-card envelope-card--opened">
                 <div className="envelope-art envelope-art--open" aria-hidden="true"><span className="envelope-number">{state.ownEnvelope.code}</span><span className="envelope-flap"/><span className="envelope-pocket"/></div>
@@ -375,8 +377,7 @@ export default function App() {
                   <span className="envelope-status">{envelope.available?"Scegli questa busta":"Già scelta"}</span>
                 </button>)}</div>}
             {!state.ownEnvelope && !state.ownChoice && !state.canReserveEnvelope && <p className="small-note">Attendi che il giocatore precedente completi la propria scelta.</p>}
-            <div className="selection-progress">{state.selectedCount} / {state.players.length} giocatori hanno scelto</div>
-            {state.isHost && <button className="button button-secondary" disabled={busy||state.players.length<2||state.selectedCount!==state.players.length} onClick={startGame}>Tutti pronti · Inizia la partita →</button>}
+            {state.isHost && state.selectedCount===state.players.length && <button className="button button-secondary" disabled={busy||state.players.length<2} onClick={startGame}>Tutti pronti · Inizia la partita →</button>}
           </>}
           {state.room.status === "playing" && state.turn && <>
             <div className="game-status-line"><div className="card-kicker">ROUND {state.turn.round_no} · TURNO {state.turn.turn_no}</div>{state.turn.status==="guessing" && <div className={`countdown ${remainingSeconds!==null&&remainingSeconds<=30?"countdown--urgent":""} ${remainingSeconds!==null&&remainingSeconds<=10?"countdown--critical":""}`} style={timerUrgencyStyle} aria-live="polite">{remainingSeconds===null?"02:00":`${Math.floor(remainingSeconds/60).toString().padStart(2,"0")}:${(remainingSeconds%60).toString().padStart(2,"0")}`}</div>}</div>
