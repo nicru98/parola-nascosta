@@ -41,6 +41,7 @@ Deno.serve(async(req:Request)=>{
    results.push(await call(first,cases[i].word,cases[i].clue));
    results.push(await call(second,cases[i].word,cases[i].clue));
   }
+  console.log("benchmark_semantic_ab_result",JSON.stringify({benchmark:"Gemini 3.5 Flash Lite — configurazione storica A vs attuale B",results}));
   return json({benchmark:"Gemini 3.5 Flash Lite — configurazione storica A vs attuale B",note:"Solo diagnostica; nessuna partita o tabella modificata.",results});
  }
 
