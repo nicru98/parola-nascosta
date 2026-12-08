@@ -213,12 +213,28 @@ Deno.serve(async(req:Request)=>{
   const semanticStartedAt=Date.now();
   try{
    const requestBody={systemInstruction:{parts:[{text:"Valuta in italiano da 0 a 100 quanto l’indizio richiama spontaneamente la parola segreta. Considera sinonimi e associazioni culturali o contestuali, ingredienti, occasioni, oggetti e usi tipici. Scala: 0-15 nullo; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte; 95-100 quasi inevitabile o distintivo. Ingredienti e contesti molto tipici possono valere 90-99. Contrari diretti e convenzionali (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) valgono in genere 90-98; contrasti soggettivi o occasionali molto meno. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala. Restituisci solo JSON con affinity, intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizio: "+clueText}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
-   let aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
-   if(aiResponse.status===429||aiResponse.status===503){
-    await new Promise(resolve=>setTimeout(resolve,700));
-    aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
+   let aiResponse:Response|null=null;
+   const retryDelays=[700,1500];
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
+    }catch(fetchError){
+     console.error("semantic provider network error",JSON.stringify({attempt:attempt+1,error:String(fetchError)}));
+     throw fetchError;
+    }
+    if(aiResponse.ok)break;
+    const retryable=aiResponse.status===429||aiResponse.status===503;
+    if(!retryable||attempt===2)break;
+    const delay=retryDelays[attempt];
+    console.warn("semantic provider retry",JSON.stringify({status:aiResponse.status,nextAttempt:attempt+2,delayMs:delay}));
+    await new Promise(resolve=>setTimeout(resolve,delay));
    }
-   if(!aiResponse.ok){console.error("semantic provider error",aiResponse.status);return json({error:"Il servizio di valutazione semantica non è momentaneamente disponibile. Riprova."},502)}
+   if(!aiResponse?.ok){
+    const providerStatus=aiResponse?.status??502;
+    console.error("semantic provider unavailable",JSON.stringify({status:providerStatus,attempts:3}));
+    const code=providerStatus===429?"GEMINI_RATE_LIMITED":"GEMINI_TEMPORARILY_UNAVAILABLE";
+    return json({error:"Il servizio di valutazione è momentaneamente sovraccarico o non disponibile. Il tuo indizio non è stato inviato: riprova tra qualche secondo.",code},providerStatus===429?429:503);
+   }
    const aiData=await aiResponse.json();
    const candidate=aiData.candidates?.[0];
    const rawText=candidate?.content?.parts?.map((part:any)=>part.text??"").join("").trim()??"";
