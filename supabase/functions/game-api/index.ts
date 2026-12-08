@@ -154,7 +154,7 @@ Deno.serve(async(req:Request)=>{
    const {data:activeTurn}=await admin.from("game_turns").select("id,round_no,turn_no,proposer_player_id,status,failed_attempts,guess_round,deadline_at,secret_choice_id").eq("room_id",roomId).eq("round_no",room.current_round).eq("turn_no",room.current_turn).maybeSingle();
    turn=activeTurn;
    if(turn){
-    const {data:clueRows}=await admin.from("turn_clues").select("id,clue_text,affinity_percent,guess_round,created_at").eq("turn_id",turn.id).eq("guess_round",turn.guess_round).order("created_at");
+    const {data:clueRows}=await admin.from("turn_clues").select("id,clue_text,affinity_percent,guessability_percent,guess_round,created_at").eq("turn_id",turn.id).order("created_at");
     clues=clueRows??[];
     const {count:myAnswerCount}=await admin.from("private_answers").select("id",{count:"exact",head:true}).eq("turn_id",turn.id).eq("guess_round",turn.guess_round).eq("player_id",membership.id);
     turn.myAnswerSubmitted=(myAnswerCount??0)>0;
@@ -257,6 +257,7 @@ Deno.serve(async(req:Request)=>{
   const recordStartedAt=Date.now();
   const {data:recorded,error:recordError}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:affinity,p_guessability:guessability});
   if(recordError){
+   if(recordError.message.includes("CLUE_ALREADY_USED"))return json({error:"Hai già utilizzato questo indizio in questo turno. Prova con un'associazione diversa."},409);
    if(recordError.message.includes("NOT_PROPOSER"))return json({error:"Solo il proponente può inserire un indizio."},403);
    if(recordError.message.includes("TURN_NOT_ACTIVE")||recordError.message.includes("TURN_EXPIRED"))return json({error:"Il turno non è più attivo."},409);
    console.error("record_turn_clue failed",recordError.code);
