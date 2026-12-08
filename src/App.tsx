@@ -58,6 +58,10 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [serverClockOffset, setServerClockOffset] = useState(0);
   const [showTimeoutNotice, setShowTimeoutNotice] = useState(false);
+  const [benchmarkRunning, setBenchmarkRunning] = useState(false);
+  const [benchmarkResult, setBenchmarkResult] = useState<any>(null);
+  const [benchmarkError, setBenchmarkError] = useState("");
+  const benchmarkMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("benchmark") === "1";
 
   useEffect(() => {
     const invitedRoom = new URLSearchParams(window.location.search).get("room");
@@ -208,6 +212,23 @@ export default function App() {
     setBusy(false);
   }
 
+  async function runSemanticBenchmark() {
+    if (!supabase || benchmarkRunning) return;
+    setBenchmarkRunning(true);
+    setBenchmarkError("");
+    setBenchmarkResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("game-api", { body: { action: "benchmark_semantic_ab" } });
+      if (error) throw new Error(error.message || "Errore durante il test.");
+      if (data?.error) throw new Error(data.error);
+      setBenchmarkResult(data);
+    } catch (error) {
+      setBenchmarkError(error instanceof Error ? error.message : "Test non riuscito.");
+    } finally {
+      setBenchmarkRunning(false);
+    }
+  }
+
   async function leaveRoom() {
     if (!room || !supabase || busy || leaving) return;
     const confirmed = window.confirm("Vuoi davvero uscire dalla partita?\n\nNon potrai rientrare e gli altri giocatori continueranno senza di te.");
@@ -300,6 +321,18 @@ export default function App() {
           <button className="button" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>Crea la stanza</button>
           <button className="button button-outline" type="button" onClick={()=>{setMode("join");setMessage("");setShowEntryForm(true);}}>Entra con codice</button>
         </div>
+        {benchmarkMode && phase === "ready" && <section style={{marginTop:32,maxWidth:560,width:"100%",textAlign:"center"}}>
+          <div className="card-kicker">DIAGNOSTICA TECNICA</div>
+          <p>Test comparativo isolato del servizio che valuta gli indizi. Non crea né modifica partite.</p>
+          <button className="button button-secondary" type="button" onClick={runSemanticBenchmark} disabled={benchmarkRunning}>
+            {benchmarkRunning ? "Test in corso · attendi…" : "Avvia test A/B"}
+          </button>
+          {benchmarkError && <p className="form-message" role="alert">{benchmarkError}</p>}
+          {benchmarkResult && <div style={{marginTop:18,textAlign:"left",maxHeight:420,overflow:"auto",padding:16,border:"1px solid rgba(212,177,112,.35)",borderRadius:12,background:"rgba(0,0,0,.24)"}}>
+            <strong>Test completato</strong>
+            <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:12,lineHeight:1.5}}>{JSON.stringify(benchmarkResult,null,2)}</pre>
+          </div>}
+        </section>}
       </div> : <div className="entry-form-shell"><form onSubmit={submitRoomAction}>
         <button className="back-button" type="button" onClick={()=>{setShowEntryForm(false);setMessage("");}}>← Indietro</button>
         <div className="card-kicker">{mode === "create" ? "NUOVA PARTITA" : "UNISCITI A UNA PARTITA"}</div>
