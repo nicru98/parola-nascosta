@@ -194,19 +194,24 @@ Deno.serve(async(req:Request)=>{
   if(!turnId||clueText.length<1||clueText.length>280)return json({error:"L'indizio deve contenere da 1 a 280 caratteri."},400);
   const {data:turn,error:turnError}=await admin.from("game_turns").select("id,room_id,proposer_player_id,status,deadline_at,secret_choice_id").eq("id",turnId).maybeSingle();
   if(turnError||!turn)return json({error:"Turno non trovato."},404);
-  const {data:member}=await admin.from("room_players").select("id").eq("room_id",turn.room_id).eq("user_id",user.id).eq("is_active",true).maybeSingle();
+  const lookupStartedAt=Date.now();
+  const [memberResult,choiceResult]=await Promise.all([
+   admin.from("room_players").select("id").eq("room_id",turn.room_id).eq("user_id",user.id).eq("is_active",true).maybeSingle(),
+   admin.from("secret_word_choices").select("word_options!secret_word_choices_word_option_id_fkey(word)").eq("id",turn.secret_choice_id).single()
+  ]);
+  const member=memberResult.data;
   if(!member)return json({error:"Non fai parte di questa stanza."},403);
   if(turn.proposer_player_id!==member.id)return json({error:"Solo il proponente può inserire un indizio."},403);
   if(turn.status!=="clue"||(turn.deadline_at&&new Date(turn.deadline_at).getTime()<=Date.now()))return json({error:"La fase degli indizi è chiusa."},409);
   const apiKey=Deno.env.get("GEMINI_API_KEY");
   if(!apiKey)return json({error:"Il calcolo semantico non è ancora configurato. Serve collegare la chiave del servizio AI nelle impostazioni sicure di Supabase."},503);
-  const {data:choice,error:choiceError}=await admin.from("secret_word_choices").select("word_options!secret_word_choices_word_option_id_fkey(word)").eq("id",turn.secret_choice_id).single();
-  const wordRow=(choice as any)?.word_options;
-  if(choiceError||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
+  const wordRow=(choiceResult.data as any)?.word_options;
+  if(choiceResult.error||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
+  console.log("submit_clue lookup_ms",Date.now()-lookupStartedAt);
   let affinity:number;
   const semanticStartedAt=Date.now();
   try{
-   const requestBody={systemInstruction:{parts:[{text:"Valuta in italiano quanto l’indizio fa pensare spontaneamente alla parola segreta, come in un gioco di associazioni. Non limitarti ai sinonimi: considera legami culturali e contestuali, ingredienti, occasioni tipiche, oggetti caratteristici e modi di servizio. Usa tutta la scala: 0-15 nessun legame; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte e immediato; 95-100 quasi inevitabile o distintivo. Un ingrediente o un contesto molto tipico può valere 90-99. Anche un contrario diretto, convenzionale e inequivocabile (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) vale in genere 90-98; un contrasto soggettivo o occasionale no. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala, non suggeriscono la parola da indovinare. Restituisci soltanto un oggetto JSON con affinity, numero intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizio: "+clueText}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
+   const requestBody={systemInstruction:{parts:[{text:"Valuta in italiano da 0 a 100 quanto l’indizio richiama spontaneamente la parola segreta. Considera sinonimi e associazioni culturali o contestuali, ingredienti, occasioni, oggetti e usi tipici. Scala: 0-15 nullo; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte; 95-100 quasi inevitabile o distintivo. Ingredienti e contesti molto tipici possono valere 90-99. Contrari diretti e convenzionali (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) valgono in genere 90-98; contrasti soggettivi o occasionali molto meno. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala. Restituisci solo JSON con affinity, intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizio: "+clueText}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
    let aiResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(20000)});
    if(aiResponse.status===429||aiResponse.status===503){
     await new Promise(resolve=>setTimeout(resolve,700));
