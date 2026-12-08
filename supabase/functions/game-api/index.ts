@@ -170,7 +170,7 @@ Deno.serve(async(req:Request)=>{
    const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
    revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,timedOut:previous.status==="expired",answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
   }
-  return json({room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
+  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed});
  }
 
 
