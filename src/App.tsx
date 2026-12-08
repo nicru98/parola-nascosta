@@ -170,7 +170,15 @@ export default function App() {
       const { data, error } = await supabase.functions.invoke("game-api", { body });
       if (error) {
         console.error("game-api invoke failed", error);
-        setMessage(error.message || "Il server non ha risposto. Riprova.");
+        let serverMessage: string | undefined;
+        try {
+          const response = (error as any).context;
+          if (response && typeof response.clone === "function") {
+            const payload = await response.clone().json();
+            if (typeof payload?.error === "string") serverMessage = payload.error;
+          }
+        } catch { /* Usa il messaggio standard se il server non restituisce JSON leggibile. */ }
+        setMessage(serverMessage || error.message || "Il server non ha risposto. Riprova.");
       } else if (data?.error) {
         setMessage(data.error);
       } else {
