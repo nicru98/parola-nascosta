@@ -208,11 +208,14 @@ Deno.serve(async(req:Request)=>{
   if(!apiKey)return json({error:"Il calcolo semantico non è ancora configurato. Serve collegare la chiave del servizio AI nelle impostazioni sicure di Supabase."},503);
   const wordRow=(choiceResult.data as any)?.word_options;
   if(choiceResult.error||!wordRow?.word)return json({error:"Parola segreta non disponibile."},500);
+  const {data:previousClues,error:previousCluesError}=await admin.from("turn_clues").select("clue_text").eq("turn_id",turnId).order("created_at",{ascending:true});
+  if(previousCluesError)return json({error:"Non è stato possibile recuperare gli indizi precedenti."},500);
+  const clueHistory=(previousClues??[]).map((row:any)=>String(row.clue_text));
   console.log("submit_clue lookup_ms",Date.now()-lookupStartedAt);
-  let affinity:number;
+  let affinity:number,guessability:number;
   const semanticStartedAt=Date.now();
   try{
-   const requestBody={systemInstruction:{parts:[{text:"Valuta in italiano da 0 a 100 quanto l’indizio richiama spontaneamente la parola segreta. Considera sinonimi e associazioni culturali o contestuali, ingredienti, occasioni, oggetti e usi tipici. Scala: 0-15 nullo; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte; 95-100 quasi inevitabile o distintivo. Ingredienti e contesti molto tipici possono valere 90-99. Contrari diretti e convenzionali (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) valgono in genere 90-98; contrasti soggettivi o occasionali molto meno. Calibrazione: TORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68. Gli esempi calibrano la scala. Restituisci solo JSON con affinity, intero da 0 a 100."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizio: "+clueText}]}],generationConfig:{maxOutputTokens:64,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"}},required:["affinity"]}}};
+   const requestBody={systemInstruction:{parts:[{text:"Sei il valutatore semantico del gioco Parola Nascosta. Valuta in italiano due metriche distinte, entrambe interi 0-100.\n\n1) affinity: quanto il SOLO NUOVO INDIZIO richiama spontaneamente la parola segreta, anche tramite associazioni indirette ma condivise.\n2) guessability: quanto l'INSIEME DI TUTTI GLI INDIZI (quelli precedenti più il nuovo) rende probabile che un giocatore medio possa dedurre la parola segreta. Non sommare meccanicamente i punteggi: valuta la forza combinata, la complementarità e la ridondanza degli indizi.\n\nScala per entrambe: 0-15 nullo; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte; 95-100 quasi inevitabile o praticamente rivelatore.\n\nRegole di associazione:\n- Considera sinonimi, categorie, caratteristiche distintive, funzioni, oggetti associati, luoghi d'uso, ingredienti, occasioni, effetti, simboli, cultura popolare e relazioni causa-effetto.\n- Un'associazione convenzionale e largamente condivisa può essere molto forte anche se non è un sinonimo. Un collegamento personale, raro, vago o che richiede molti passaggi mentali deve essere più basso.\n- Ingredienti, strumenti, parti o contesti tipici possono arrivare a 85-99 quando sono fortemente caratteristici della parola.\n- Contrari diretti e convenzionali (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) sono associazioni valide e forti: in genere 90-98. Non trattare come contrari le opposizioni soggettive o occasionali.\n- Non premiare una parola solo perché condivide una radice o una somiglianza ortografica: conta il significato.\n- La parola segreta esatta, una sua forma flessa o un sinonimo praticamente perfetto deve avere affinity 100.\n- Valuta con coerenza e senza regalare punteggi alti a collegamenti generici (es. \"cosa\", \"bello\", \"persona\").\n\nCalibrazione esempi affinity (parola segreta -> indizio):\nTORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68.\nCALDO-FREDDO 96; CANE-GUINZAGLIO 94; MARE-OMBRELLONE 94; PIOGGIA-OMBRELLO 95; LIBRO-BIBLIOTECA 88; AEREO-PILOTA 88.\nGli esempi sono indicativi, non regole rigide.\n\nRestituisci esclusivamente JSON valido con entrambe le proprietà: {\"affinity\": intero, \"guessability\": intero}."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizi precedenti: "+(clueHistory.length?clueHistory.map((x:string,i:number)=>(i+1)+". "+x).join("\n"):"nessuno")+"\nNuovo indizio: "+clueText+"\nValuta affinity sul nuovo indizio soltanto e guessability sull'intera sequenza."}]}],generationConfig:{maxOutputTokens:96,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"},guessability:{type:"INTEGER"}},required:["affinity","guessability"]}}};
    let aiResponse:Response|null=null;
    const retryDelays=[700,1500];
    for(let attempt=0;attempt<3;attempt++){
@@ -240,16 +243,19 @@ Deno.serve(async(req:Request)=>{
    const rawText=candidate?.content?.parts?.map((part:any)=>part.text??"").join("").trim()??"";
    let parsed:any=null;
    try{parsed=JSON.parse(rawText)}catch{
-    const match=rawText.match(/"affinity"\s*:\s*(\d{1,3})/);
-    if(match)parsed={affinity:Number(match[1])};
+    const affinityMatch=rawText.match(/"affinity"\s*:\s*(\d{1,3})/);
+    const guessabilityMatch=rawText.match(/"guessability"\s*:\s*(\d{1,3})/);
+    if(affinityMatch&&guessabilityMatch)parsed={affinity:Number(affinityMatch[1]),guessability:Number(guessabilityMatch[1])};
    }
    affinity=Number(parsed?.affinity);
-   if(!Number.isFinite(affinity)){console.error("semantic response invalid",JSON.stringify({finishReason:candidate?.finishReason,hasText:Boolean(rawText),textLength:rawText.length}));throw new Error("Invalid semantic score")}
+   guessability=Number(parsed?.guessability);
+   if(!Number.isFinite(affinity)||!Number.isFinite(guessability)){console.error("semantic response invalid",JSON.stringify({finishReason:candidate?.finishReason,hasText:Boolean(rawText),textLength:rawText.length}));throw new Error("Invalid semantic scores")}
    affinity=Math.max(0,Math.min(100,Math.round(affinity)));
+   guessability=Math.max(0,Math.min(100,Math.round(guessability)));
    console.log("submit_clue semantic_ms",Date.now()-semanticStartedAt);
   }catch(error){console.error("semantic evaluation failed",String(error));return json({error:"Non è stato possibile completare la valutazione semantica. Riprova."},502)}
   const recordStartedAt=Date.now();
-  const {data:recorded,error:recordError}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:affinity});
+  const {data:recorded,error:recordError}=await admin.rpc("record_turn_clue",{p_turn_id:turnId,p_user_id:user.id,p_clue_text:clueText,p_affinity:affinity,p_guessability:guessability});
   if(recordError){
    if(recordError.message.includes("NOT_PROPOSER"))return json({error:"Solo il proponente può inserire un indizio."},403);
    if(recordError.message.includes("TURN_NOT_ACTIVE")||recordError.message.includes("TURN_EXPIRED"))return json({error:"Il turno non è più attivo."},409);
