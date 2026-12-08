@@ -45,7 +45,7 @@ export default function App() {
   const [showEntryForm, setShowEntryForm] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [roomCode, setRoomCode] = useState("");
-  const [timerSeconds] = useState(120);
+  const [timerSeconds, setTimerSeconds] = useState(120);
   const [room, setRoom] = useState<GameState["room"] | null>(null);
   const [state, setState] = useState<GameState | null>(null);
   const [selectedWord, setSelectedWord] = useState("");
@@ -298,7 +298,11 @@ export default function App() {
         <label htmlFor="displayName">Il tuo username</label>
         <input id="displayName" maxLength={24} placeholder="Come ti chiamano gli amici?" value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={phase !== "ready" || busy}/>
         {mode === "create" ? <>
-          <div className="fixed-timer-note">Tempo per le risposte: <strong>2 minuti</strong>. Nessun limite per gli indizi.</div>
+          <label htmlFor="timerSeconds">Durata per le risposte</label>
+          <select id="timerSeconds" value={timerSeconds} onChange={e=>setTimerSeconds(Number(e.target.value))} disabled={phase !== "ready" || busy}>
+            {[1,2,3,4,5].map(minutes=><option key={minutes} value={minutes*60}>{minutes} {minutes===1 ? "minuto" : "minuti"}</option>)}
+          </select>
+          <small className="timer-help">Il conto alla rovescia parte quando si sbloccano le risposte. Gli indizi non hanno limite di tempo.</small>
         </> : <>
           <label htmlFor="roomCode">Codice stanza</label>
           <input id="roomCode" maxLength={6} placeholder="ES. A4K9Q2" value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} disabled={phase !== "ready" || busy}/>
