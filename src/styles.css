@@ -1479,3 +1479,11 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
  .rematch-overlay,.rematch-dialog,.rematch-pulse{animation:none!important}
  .rematch-request-button,.rematch-dialog-actions button{transition:none}
 }
+
+
+/* Conferma uscita: stessa interfaccia elegante dell’invito alla rivincita */
+.leave-confirm-dialog .leave-confirm-seal{color:#e7c2a0;border-color:rgba(182,110,101,.72);background:rgba(107,48,45,.18)}
+.leave-confirm-dialog h2{color:#f0d7c7}
+.leave-confirm-dialog .leave-stay-button{background:#315c43;border-color:#76a37b!important;color:#f1f5e9}
+.leave-confirm-dialog .leave-confirm-button{background:#6b302d;border-color:#b66e65!important;color:#fff0e8}
+@media(max-width:480px){.leave-confirm-dialog .rematch-dialog-actions{grid-template-columns:1fr}.leave-confirm-dialog .rematch-dialog-actions button{min-height:48px}}
