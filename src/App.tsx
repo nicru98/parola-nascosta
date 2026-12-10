@@ -62,6 +62,7 @@ export default function App() {
   const [serverClockOffset, setServerClockOffset] = useState(0);
   const [showTimeoutNotice, setShowTimeoutNotice] = useState(false);
   const [rematchResponding, setRematchResponding] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   useEffect(() => {
     const invitedRoom = new URLSearchParams(window.location.search).get("room");
@@ -228,8 +229,7 @@ export default function App() {
 
   async function leaveRoom() {
     if (!room || !supabase || busy || leaving) return;
-    const confirmed = window.confirm("Vuoi davvero uscire dalla partita?\n\nNon potrai rientrare e gli altri giocatori continueranno senza di te.");
-    if (!confirmed) return;
+    setShowLeaveConfirm(false);
     setLeaving(true);
     setMessage("");
     try {
@@ -381,7 +381,7 @@ export default function App() {
     </section> : <section className="room-workspace">
       <div className="room-heading">
         <div><div className="eyebrow">STANZA · {room.code}</div><h1>{state?.room.status === "playing" ? "La partita è iniziata" : state?.room.status === "finished" ? "Partita conclusa" : "La tua squadra"}</h1></div>
-        <div className="room-heading-actions"><div className="room-code-mini">{room.code}</div><button className="button button-outline leave-room-button" type="button" onClick={leaveRoom} disabled={busy||leaving}>{leaving?"Uscita…":"Esci dalla partita"}</button></div>
+        <div className="room-heading-actions"><div className="room-code-mini">{room.code}</div><button className="button button-outline leave-room-button" type="button" onClick={()=>setShowLeaveConfirm(true)} disabled={busy||leaving}>{leaving?"Uscita…":"Esci dalla partita"}</button></div>
       </div>
       {message && <div className="form-message workspace-message" role="alert">{message}</div>}
       {state && <div className={state.room.status === "finished" ? "workspace-grid workspace-grid--finished" : "workspace-grid"}>
@@ -470,6 +470,17 @@ export default function App() {
               <small>La nuova lobby si aprirà quando almeno un giocatore accetterà.</small>
             </div>}
           </div>}
+        </div>
+      </div>}
+      {showLeaveConfirm && <div className="rematch-overlay leave-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="leave-confirm-title">
+        <div className="rematch-dialog leave-confirm-dialog">
+          <div className="card-kicker">USCITA DALLA PARTITA</div>
+          <h2 id="leave-confirm-title">VUOI USCIRE?</h2>
+          <p>Stai per abbandonare la stanza. Non potrai rientrare automaticamente e gli altri giocatori potranno continuare senza di te.</p>
+          <div className="rematch-dialog-actions">
+            <button className="rematch-accept leave-stay-button" type="button" onClick={()=>setShowLeaveConfirm(false)}>RESTA IN PARTITA</button>
+            <button className="rematch-decline leave-confirm-button" type="button" onClick={()=>void leaveRoom()} disabled={leaving}>{leaving?"USCITA…":"ESCI DALLA PARTITA"}</button>
+          </div>
         </div>
       </div>}
       {state?.rematchInvite && <div className="rematch-overlay" role="dialog" aria-modal="true" aria-labelledby="rematch-title">
