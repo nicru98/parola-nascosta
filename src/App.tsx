@@ -20,6 +20,9 @@ type GameState = {
   players: Player[]; isHost: boolean; ownPlayerId: string; ownChoice: { envelope_code: string; word_option_id: string } | null;
   selectedCount: number; selectionPlayerName: string | null; selectedPlayerIds: string[]; envelopes: Envelope[]; ownEnvelope: { id: string; code: string; words: { id: string; word: string }[] } | null; canReserveEnvelope: boolean; turn: Turn | null; clues: { id: string; clue_text: string; affinity_percent: number | null }[];
   secretWord: string | null; revealed: Revealed | null; previousAnswers?: PreviousAnswers | null;
+  rematchInvite?: { requestId: string } | null;
+  rematchRoom?: { id: string; code: string; status: string; timer_seconds: number; current_round: number; current_turn: number; turn_deadline: string | null; host_user_id: string } | null;
+  rematchRequestPending?: boolean;
 };
 type Phase = "checking" | "ready" | "missing" | "error";
 
@@ -58,6 +61,7 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [serverClockOffset, setServerClockOffset] = useState(0);
   const [showTimeoutNotice, setShowTimeoutNotice] = useState(false);
+  const [rematchResponding, setRematchResponding] = useState(false);
 
   useEffect(() => {
     const invitedRoom = new URLSearchParams(window.location.search).get("room");
@@ -123,6 +127,12 @@ export default function App() {
     const requestFinishedAt = Date.now();
     if (error) { setMessage(error.message || "Impossibile aggiornare la partita."); return; }
     if (data?.room) {
+      if (data.rematchRoom?.id && data.rematchRoom.id !== room.id && data.isHost) {
+        const nextRoom = data.rematchRoom as GameState["room"];
+        setRoom(nextRoom);
+        try { localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({ code: nextRoom.code, displayName })); } catch {}
+        return;
+      }
       if (data.serverNow) {
         const midpoint = requestStartedAt + (requestFinishedAt - requestStartedAt) / 2;
         setServerClockOffset(new Date(data.serverNow).getTime() - midpoint);
@@ -242,6 +252,38 @@ export default function App() {
       setMessage("Connessione interrotta. Riprova.");
     } finally {
       setLeaving(false);
+    }
+  }
+
+  function requestRematch() {
+    if (!room || !state?.isHost || state.rematchRequestPending) return;
+    void invokeAction({ action: "request_rematch", roomId: room.id });
+  }
+  async function respondToRematch(accept: boolean) {
+    if (!state?.rematchInvite || !supabase || rematchResponding) return;
+    setRematchResponding(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.functions.invoke("game-api", {
+        body: { action: "respond_rematch", requestId: state.rematchInvite.requestId, accept },
+      });
+      if (error || data?.error) {
+        setMessage(data?.error || error?.message || "Non è stato possibile inviare la risposta.");
+        return;
+      }
+      if (accept && data?.room?.id) {
+        const nextRoom = data.room as GameState["room"];
+        setRoom(nextRoom);
+        try { localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({ code: nextRoom.code, displayName })); } catch {}
+        setState(null);
+      } else {
+        await refreshState();
+      }
+    } catch (error) {
+      console.error("respond to rematch failed", error);
+      setMessage("Connessione interrotta. Riprova.");
+    } finally {
+      setRematchResponding(false);
     }
   }
 
@@ -421,7 +463,25 @@ export default function App() {
             <div className="final-ranking">{finalStandings.map(player=><div className={`final-ranking-row ${player.id===state.ownPlayerId?"is-mine":""}`} key={player.id}>
               <span className="final-rank">{player.position}</span><div className="final-player"><strong>{player.display_name}{player.id===state.ownPlayerId&&<small> · TU</small>}</strong><em>{player.comment}</em></div><strong className="final-score">{player.score}</strong>
             </div>)}</div>
+            {state.isHost && <div className="rematch-host-action">
+              {state.rematchRequestPending
+                ? <div className="rematch-waiting"><span className="rematch-pulse" /> INVITO INVIATO · IN ATTESA DEI GIOCATORI</div>
+                : <button className="rematch-request-button" onClick={requestRematch} disabled={busy}>RICHIEDI NUOVA PARTITA <span>→</span></button>}
+              <small>La nuova lobby si aprirà quando almeno un giocatore accetterà.</small>
+            </div>}
           </div>}
+        </div>
+      </div>}
+      {state?.rematchInvite && <div className="rematch-overlay" role="dialog" aria-modal="true" aria-labelledby="rematch-title">
+        <div className="rematch-dialog">
+          <div className="rematch-seal">✦</div>
+          <div className="card-kicker">UNA NUOVA OCCASIONE</div>
+          <h2 id="rematch-title">NUOVA SFIDA!</h2>
+          <p>Il creatore della stanza vuole organizzare un'altra partita. Ci stai?</p>
+          <div className="rematch-dialog-actions">
+            <button className="rematch-accept" onClick={() => void respondToRematch(true)} disabled={rematchResponding}>ACCETTO</button>
+            <button className="rematch-decline" onClick={() => void respondToRematch(false)} disabled={rematchResponding}>RIFIUTO</button>
+          </div>
         </div>
       </div>}
       {!state && <div className="stage-card"><p>Caricamento della lobby…</p></div>}

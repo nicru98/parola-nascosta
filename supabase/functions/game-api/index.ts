@@ -111,6 +111,49 @@ Deno.serve(async(req:Request)=>{
   return json(data??{ok:true});
  }
 
+ if(input.action==="request_rematch"){
+  const roomId=String(input.roomId??"");
+  if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Stanza non valida."},400);
+  const {data:sourceRoom,error:sourceError}=await admin.from("rooms").select("id,status,host_user_id").eq("id",roomId).maybeSingle();
+  if(sourceError||!sourceRoom)return json({error:"Stanza non trovata."},404);
+  if(sourceRoom.status!=="finished")return json({error:"Puoi richiedere una nuova partita solo al termine della partita."},409);
+  if(sourceRoom.host_user_id!==user.id)return json({error:"Solo chi ha creato la stanza può richiedere una nuova partita."},403);
+  const {data:hostMembership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).eq("is_active",true).maybeSingle();
+  if(!hostMembership)return json({error:"Non fai più parte di questa stanza."},403);
+  const {data:players,error:playersError}=await admin.from("room_players").select("id,user_id,display_name").eq("room_id",roomId).eq("is_active",true).neq("user_id",user.id);
+  if(playersError)return json({error:"Non è stato possibile recuperare i giocatori."},500);
+  if(!players?.length)return json({error:"Non ci sono altri giocatori da invitare."},409);
+  const {data:request,error:requestError}=await admin.from("rematch_requests").insert({source_room_id:roomId,host_user_id:user.id}).select("id").single();
+  if(requestError){
+   if(requestError.code==="23505")return json({error:"Hai già una richiesta di nuova partita in corso."},409);
+   console.error("request_rematch failed",requestError.code);
+   return json({error:"Non è stato possibile inviare la richiesta."},500);
+  }
+  const {error:inviteError}=await admin.from("rematch_responses").insert(players.map((p:any)=>({request_id:request.id,source_player_id:p.id,user_id:p.user_id,display_name:p.display_name})));
+  if(inviteError){
+   await admin.from("rematch_requests").delete().eq("id",request.id);
+   console.error("rematch invite creation failed",inviteError.code);
+   return json({error:"Non è stato possibile preparare gli inviti."},500);
+  }
+  return json({requestId:request.id,invitedCount:players.length});
+ }
+
+ if(input.action==="respond_rematch"){
+  const requestId=String(input.requestId??"");
+  const accept=input.accept===true;
+  if(!/^[0-9a-f-]{36}$/i.test(requestId))return json({error:"Richiesta non valida."},400);
+  const {data,error}=await admin.rpc("respond_to_rematch",{p_request_id:requestId,p_user_id:user.id,p_accept:accept});
+  if(error){
+   if(error.message.includes("REMATCH_NOT_FOUND"))return json({error:"Questa richiesta non è più disponibile."},404);
+   if(error.message.includes("NOT_INVITED_TO_REMATCH"))return json({error:"Non sei tra i giocatori invitati."},403);
+   if(error.message.includes("REMATCH_CLOSED"))return json({error:"La richiesta è già stata chiusa."},409);
+   if(error.message.includes("REMATCH_ROOM_NOT_AVAILABLE"))return json({error:"La nuova lobby non è più disponibile."},409);
+   console.error("respond_rematch failed",error.code,error.message);
+   return json({error:"Non è stato possibile registrare la risposta."},500);
+  }
+  return json(data);
+ }
+
  if(input.action==="get_game_state"){
   const roomId=String(input.roomId??"");
   let {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,selection_round,turn_deadline,host_user_id").eq("id",roomId).single();
@@ -127,6 +170,24 @@ Deno.serve(async(req:Request)=>{
   const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).eq("is_active",true).order("seat_no");
   const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
+
+  let rematchInvite:any=null,rematchRoom:any=null,rematchRequestPending=false;
+  const {data:latestRematch}=await admin.from("rematch_requests").select("id,status,new_room_id,host_user_id,created_at").eq("source_room_id",roomId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(latestRematch){
+   if(latestRematch.host_user_id===user.id){
+    rematchRequestPending=latestRematch.status==="pending";
+    if(latestRematch.new_room_id){
+     const {count:acceptedCount}=await admin.from("rematch_responses").select("id",{count:"exact",head:true}).eq("request_id",latestRematch.id).eq("response","accepted");
+     if((acceptedCount??0)>0){
+      const {data:newRoom}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,turn_deadline,host_user_id").eq("id",latestRematch.new_room_id).maybeSingle();
+      if(newRoom)rematchRoom=newRoom;
+     }
+    }
+   } else if(latestRematch.status==="pending"){
+    const {data:myInvite}=await admin.from("rematch_responses").select("id,response").eq("request_id",latestRematch.id).eq("user_id",user.id).maybeSingle();
+    if(myInvite&&myInvite.response===null)rematchInvite={requestId:latestRematch.id};
+   }
+  }
 
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).eq("round_no",room.selection_round??1).maybeSingle();
   const {count:selectedCount}=await admin.from("secret_word_choices").select("id,room_players!inner(id)",{count:"exact",head:true}).eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).eq("room_players.is_active",true);
@@ -185,7 +246,7 @@ Deno.serve(async(req:Request)=>{
    const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
    revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,timedOut:previous.status==="expired",answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
   }
-  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectionPlayerName,selectedPlayerIds,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed,previousAnswers});
+  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,rematchInvite,rematchRoom,rematchRequestPending,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectionPlayerName,selectedPlayerIds,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed,previousAnswers});
  }
 
 
@@ -215,7 +276,7 @@ Deno.serve(async(req:Request)=>{
   let affinity:number,guessability:number;
   const semanticStartedAt=Date.now();
   try{
-   const requestBody={systemInstruction:{parts:[{text:"Sei il valutatore semantico del gioco Parola Nascosta. Valuta in italiano due metriche distinte, entrambe interi 0-100.\n\n1) affinity: quanto il SOLO NUOVO INDIZIO richiama spontaneamente la parola segreta, anche tramite associazioni indirette ma condivise.\n2) guessability: quanto l'INSIEME DI TUTTI GLI INDIZI (quelli precedenti più il nuovo) rende probabile che un giocatore medio possa dedurre la parola segreta. Non sommare meccanicamente i punteggi: valuta la forza combinata, la complementarità e la ridondanza degli indizi.\n\nScala per entrambe: 0-15 nullo; 16-35 remoto; 36-55 debole; 56-70 plausibile; 71-84 chiaro; 85-94 forte; 95-100 quasi inevitabile o praticamente rivelatore.\n\nRegole di associazione:\n- Considera sinonimi, categorie, caratteristiche distintive, funzioni, oggetti associati, luoghi d'uso, ingredienti, occasioni, effetti, simboli, cultura popolare e relazioni causa-effetto.\n- Un'associazione convenzionale e largamente condivisa può essere molto forte anche se non è un sinonimo. Un collegamento personale, raro, vago o che richiede molti passaggi mentali deve essere più basso.\n- Ingredienti, strumenti, parti o contesti tipici possono arrivare a 85-99 quando sono fortemente caratteristici della parola.\n- Contrari diretti e convenzionali (CALDO-FREDDO, ALTO-BASSO, BIANCO-NERO, GIORNO-NOTTE) sono associazioni valide e forti: in genere 90-98.\n- Valuta molto in alto anche coppie contrapposte, antagonismi e associazioni idiomatiche o culturali fortemente radicate, anche quando non sono contrari in senso linguistico stretto.\n- Esempio: CANE-GATTO richiama immediatamente l'espressione comune «essere come cane e gatto» e deve avere affinity circa 96. Non abbassare il punteggio solo perché le due parole appartengono alla stessa categoria o sono animali diversi: conta il legame convenzionale condiviso.\n- Distingui queste coppie consolidate da accostamenti casuali tra elementi diversi: la semplice appartenenza alla stessa categoria (per esempio due animali qualsiasi) non basta per un punteggio da sblocco.\n- Associazioni tipiche e fortemente caratterizzanti per CANE: OSSO 97; CUCCIA 98; GUINZAGLIO 97; COLLARE 96; GUARDIA 96 (per «cane da guardia»); GATTO 96 (per la coppia idiomatica «come cane e gatto»).\n- Non premiare una parola solo perché condivide una radice o una somiglianza ortografica: conta il significato.\n- La parola segreta esatta, una sua forma flessa o un sinonimo praticamente perfetto deve avere affinity 100.\n- Valuta con coerenza e senza regalare punteggi alti a collegamenti generici (es. \"cosa\", \"bello\", \"persona\").\n\nCalibrazione esempi affinity (parola segreta -> indizio):\nTORTA-CIOCCOLATO 90; TORTA-COMPLEANNO 97; TORTA-CANDELINE 99; TORTA-FETTA 96; TORTA-MELE 88; TORTA-NONNA 68.\nCALDO-FREDDO 96; CANE-GUINZAGLIO 94; MARE-OMBRELLONE 94; PIOGGIA-OMBRELLO 95; LIBRO-BIBLIOTECA 88; AEREO-PILOTA 88.\nGli esempi sono indicativi, non regole rigide.\n\nRestituisci esclusivamente JSON valido con entrambe le proprietà: {\"affinity\": intero, \"guessability\": intero}."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizi precedenti: "+(clueHistory.length?clueHistory.map((x:string,i:number)=>(i+1)+". "+x).join("\n"):"nessuno")+"\nNuovo indizio: "+clueText+"\nValuta affinity sul nuovo indizio soltanto e guessability sull'intera sequenza."}]}],generationConfig:{maxOutputTokens:96,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"},guessability:{type:"INTEGER"}},required:["affinity","guessability"]}}};
+   const requestBody={systemInstruction:{parts:[{text:"Sei il valutatore semantico del gioco Parola Nascosta. Valuta in italiano due metriche distinte, entrambe interi da 0 a 100.\n\nPRINCIPIO FONDAMENTALE\nL'affinità misura esclusivamente il rapporto tra la PAROLA SEGRETA e il SOLO NUOVO INDIZIO, considerati isolatamente. Non considerare gli indizi precedenti, non sommare associazioni e non aumentare affinity perché la sequenza complessiva rende la soluzione più facile. Gli indizi precedenti servono esclusivamente per guessability.\n\n1) affinity: forza del collegamento tra parola segreta e nuovo indizio, valutato da solo.\n2) guessability: quanto l'intera sequenza degli indizi, precedenti più nuovo, permette a una persona mediamente informata di dedurre la parola. Valuta complementarità e ridondanza, senza sommare meccanicamente.\n\nMETODO DI VALUTAZIONE DELL'AFFINITÀ\nPrima di assegnare il punteggio, esplora più interpretazioni ragionevoli delle due parole. Non fermarti al primo significato letterale:\n- verifica se, unite o associate in entrambe le direzioni, formano un'espressione composta, una locuzione, un modo di dire, un termine tecnico o una denominazione riconosciuta;\n- considera riferimenti a canzoni e artisti, film e personaggi, opere, mitologia, storia, simboli, sport, cultura popolare, tradizioni, gastronomia e usanze locali;\n- considera relazioni funzionali precise: strumento e uso, oggetto e componente, oggetto e contesto tipico, alimento e piatto, parte del corpo e denominazione medica;\n- considera associazioni territoriali o dialettali quando sono autentiche e riconoscibili nel contesto culturale pertinente, anche se non sono note a chiunque;\n- valuta il significato dell'espressione o del riferimento completo, non soltanto la somiglianza tra i significati isolati delle parole.\n\nLe associazioni indirette possono essere fortissime quando il passaggio è breve, stabile e culturalmente condiviso. Non penalizzare automaticamente un collegamento perché richiede un passaggio intermedio: per esempio, MARTELLO → GIUSTIZIA richiama il martelletto del giudice; TUTA → MAHMOOD richiama il brano «Tuta Gold» di Mahmood; LINGUA → PEARÀ richiama la tradizione veronese del bollito accompagnato dalla pearà, anche con la lingua tra le carni servite.\n\nNon inventare collegamenti arbitrari per giustificare un punteggio alto. Distingui una locuzione realmente esistente da una combinazione che si potrebbe costruire soltanto con fantasia. Considera quanto il riferimento sia stabile, specifico e riconoscibile per una persona mediamente informata nel contesto italiano; per riferimenti locali autentici, non azzerare il valore solo perché sono territorialmente circoscritti.\n\nSCALA DI AFFINITÀ\n- 0-19: collegamento assente o praticamente inesistente.\n- 20-39: collegamento molto remoto, generico o basato su un'associazione personale.\n- 40-59: collegamento debole ma spiegabile.\n- 60-74: collegamento plausibile, non immediato.\n- 75-87: collegamento chiaro e riconoscibile.\n- 88-94: collegamento forte, comune o caratteristico.\n- 95-99: collegamento eccezionalmente forte, preciso e condiviso, anche se passa attraverso un'espressione, un riferimento culturale o una relazione funzionale consolidata.\n- 100: esclusivamente quando l'indizio coincide direttamente con la parola segreta (stessa parola, ammesse solo differenze puramente grafiche come maiuscole/minuscole o accenti). Sinonimi, espressioni composte e associazioni, anche fortissime, non ricevono 100.\n\nRIFERIMENTI DI CALIBRAZIONE\nUsa questi esempi come ancore per capire la forza dei collegamenti, non come valori da copiare indiscriminatamente. Mantieni coerenza con esempi di forza comparabile:\n- ALBERO → MAESTRO: 94 (espressione «albero maestro»).\n- LINGUA → MADRE: 93 (espressione «lingua madre»).\n- LINGUA → DENTI: 88 (relazione fisica e funzionale chiara).\n- LINGUA → PEARÀ: almeno 95 (associazione gastronomica veronese: lingua servita tradizionalmente con il bollito accompagnato dalla pearà).\n- GAMBA → TAVOLO: 97 (espressione comune «gamba del tavolo»).\n- CAROTA → PUPAZZO DI NEVE: 95 (associazione convenzionale e immediatamente riconoscibile).\n- TUTA → MAHMOOD: almeno 95 (riferimento al brano «Tuta Gold» di Mahmood).\n- ZEBRA → STRISCIA: 98 (caratteristica distintiva).\n- ZEBRA → BIANCO E NERO: 98 (caratteristica distintiva).\n- ZEBRA → JUVENTUS: 85 (associazione culturale attraverso le strisce bianconere e il soprannome «zebre»).\n- MARTELLO → FALCE: 96 (simbolo consolidato «falce e martello»).\n- MARTELLO → PNEUMATICO: 97 (termine composto «martello pneumatico»).\n- MARTELLO → PIEDE: 90 (denominazione medica «piede a martello»).\n- MARTELLO → GIUDICE: circa 89 (martelletto del giudice).\n- MARTELLO → GIUSTIZIA: circa 89 (riferimento simbolico al martelletto del giudice e alla funzione giudiziaria).\n- MARTELLO → THOR: 97 (Mjöllnir, il martello di Thor).\n- MARTELLO → CHIODI: 98 (relazione funzionale diretta e quotidiana).\n- MARTELLO → INCUDINE: 96 (coppia tradizionale nella lavorazione dei metalli).\n- MARTELLO → BATTERE: 89 (azione tipica, ma verbo con significati molteplici).\n- MARTELLO → OFFICINA: 85 (ambiente d'uso tipico, non esclusivo).\n- MARTELLO → COSTRUZIONE: 85 (ambito d'uso tipico, non esclusivo).\n- MARTELLO → MUSCOLO: 65 (collegamento plausibile attraverso la forza necessaria a usarlo).\n- CANE → GATTO: 96 (coppia idiomatica «come cane e gatto»).\n- CANE → OSSO: 97; CANE → CUCCIA: 98; CANE → GUINZAGLIO: 97; CANE → COLLARE: 96; CANE → GUARDIA: 96 («cane da guardia»).\n- CALDO → FREDDO: 96.\n- MARE → OMBRELLONE: 94; PIOGGIA → OMBRELLO: 95.\n- LIBRO → BIBLIOTECA: 88; AEREO → PILOTA: 88.\n- TORTA → CIOCCOLATO: 90; TORTA → COMPLEANNO: 97; TORTA → CANDELINE: 99; TORTA → FETTA: 96; TORTA → MELE: 88; TORTA → NONNA: 68.\n\nNon appiattire tutte le associazioni plausibili su 90-99: riserva i valori più alti ai legami davvero specifici, immediati e condivisi. Al tempo stesso, non sottovalutare espressioni composte, riferimenti culturali e territoriali autentici o associazioni che richiedono un solo passaggio mentale naturale. Una relazione generica di categoria o di ambiente non deve ricevere lo stesso punteggio di un'espressione precisa e riconoscibile.\n\nGUESSABILITY\nCalcola guessability separatamente, usando l'insieme degli indizi precedenti e del nuovo indizio. Non lasciare che guessability influenzi affinity. Gli indizi precedenti non devono mai alterare il punteggio di affinità del nuovo indizio.\n\nRestituisci esclusivamente JSON valido con entrambe le proprietà: {\"affinity\": intero, \"guessability\": intero}."}]},contents:[{role:"user",parts:[{text:"Parola segreta: "+wordRow.word+"\nIndizi precedenti: "+(clueHistory.length?clueHistory.map((x:string,i:number)=>(i+1)+". "+x).join("\n"):"nessuno")+"\nNuovo indizio: "+clueText+"\nValuta affinity sul nuovo indizio soltanto e guessability sull'intera sequenza."}]}],generationConfig:{maxOutputTokens:96,thinkingConfig:{thinkingLevel:"MINIMAL"},responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties:{affinity:{type:"INTEGER"},guessability:{type:"INTEGER"}},required:["affinity","guessability"]}}};
    let aiResponse:Response|null=null;
    const retryDelays=[700,1500];
    for(let attempt=0;attempt<3;attempt++){

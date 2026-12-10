@@ -1400,3 +1400,82 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 @media(prefers-reduced-motion:reduce){
   .selection-turn-banner--mine,.selection-turn-emblem{animation:none!important}
 }
+
+
+/* Rivincita: invito e ingresso nella nuova lobby */
+.rematch-host-action{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:11px;
+  margin:34px auto 12px;
+  padding:26px 12px 8px;
+  border-top:1px solid rgba(200,168,109,.22);
+  text-align:center;
+}
+.rematch-request-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:22px;
+  min-width:min(100%,340px);
+  min-height:58px;
+  padding:15px 25px;
+  border:1px solid #d6b66f;
+  border-radius:3px;
+  background:linear-gradient(135deg,#d9bd88,#b58d50);
+  color:#172321;
+  font:700 12px 'DM Sans',sans-serif;
+  letter-spacing:1.35px;
+  cursor:pointer;
+  box-shadow:0 9px 28px rgba(0,0,0,.2);
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.rematch-request-button span{font-size:20px;line-height:1}
+.rematch-request-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 13px 32px rgba(0,0,0,.28)}
+.rematch-request-button:disabled{opacity:.55;cursor:wait}
+.rematch-host-action>small{max-width:380px;color:#aebbb2;font-size:11px;line-height:1.6}
+.rematch-waiting{display:flex;align-items:center;justify-content:center;gap:10px;color:#e6cc98;font-size:10px;font-weight:700;letter-spacing:1.15px}
+.rematch-pulse{width:8px;height:8px;border-radius:50%;background:#d6b66f;box-shadow:0 0 0 0 rgba(214,182,111,.55);animation:rematchPulse 1.6s infinite}
+@keyframes rematchPulse{70%{box-shadow:0 0 0 8px rgba(214,182,111,0)}100%{box-shadow:0 0 0 0 rgba(214,182,111,0)}}
+.rematch-overlay{
+  position:fixed;
+  z-index:1000;
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding:22px;
+  background:rgba(5,12,10,.82);
+  backdrop-filter:blur(7px);
+  animation:rematchFade .22s ease both;
+}
+.rematch-dialog{
+  position:relative;
+  width:min(100%,440px);
+  padding:38px 30px 32px;
+  border:1px solid rgba(214,182,111,.68);
+  background:radial-gradient(ellipse at 50% 0%,rgba(200,168,109,.16),transparent 58%),#172321;
+  box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 0 45px rgba(200,168,109,.035);
+  text-align:center;
+  animation:rematchRise .3s cubic-bezier(.2,.8,.2,1) both;
+}
+.rematch-seal{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 17px;border:1px solid rgba(214,182,111,.7);border-radius:50%;color:#e6c98f;font:25px Georgia,serif}
+.rematch-dialog h2{margin:12px 0 10px;color:#f0d7a4;font:700 clamp(30px,7vw,39px)/1.1 'Playfair Display',Georgia,serif;letter-spacing:1.5px}
+.rematch-dialog p{max-width:330px;margin:0 auto;color:#c0c8be;font-size:13px;line-height:1.75}
+.rematch-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.rematch-dialog-actions button{min-height:51px;border:1px solid transparent;border-radius:2px;font:700 11px 'DM Sans',sans-serif;letter-spacing:1.4px;cursor:pointer;transition:filter .15s ease,transform .15s ease}
+.rematch-dialog-actions button:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+.rematch-dialog-actions button:disabled{opacity:.55;cursor:wait}
+.rematch-accept{background:#315c43;border-color:#76a37b!important;color:#f1f5e9}
+.rematch-decline{background:#6b302d;border-color:#b66e65!important;color:#fff0e8}
+@keyframes rematchFade{from{opacity:0}to{opacity:1}}
+@keyframes rematchRise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){
+ .rematch-dialog{padding:32px 21px 24px}
+ .rematch-dialog-actions{gap:9px}
+ .rematch-request-button{min-width:100%;font-size:10px;letter-spacing:1px}
+}
+@media(prefers-reduced-motion:reduce){
+ .rematch-overlay,.rematch-dialog,.rematch-pulse{animation:none!important}
+ .rematch-request-button,.rematch-dialog-actions button{transition:none}
+}
