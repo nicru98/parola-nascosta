@@ -497,6 +497,5 @@ export default function App() {
       </div>}
       {!state && <div className="stage-card"><p>Caricamento della lobby…</p></div>}
     </section>}
-    <footer>PAROLA NASCOSTA <span>·</span> MVP ONLINE</footer>
   </main>;
 }
