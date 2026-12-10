@@ -474,7 +474,6 @@ export default function App() {
       </div>}
       {showLeaveConfirm && <div className="rematch-overlay leave-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="leave-confirm-title">
         <div className="rematch-dialog leave-confirm-dialog">
-          <div className="rematch-seal leave-confirm-seal">↗</div>
           <div className="card-kicker">USCITA DALLA PARTITA</div>
           <h2 id="leave-confirm-title">VUOI USCIRE?</h2>
           <p>Stai per abbandonare la stanza. Non potrai rientrare automaticamente e gli altri giocatori potranno continuare senza di te.</p>
