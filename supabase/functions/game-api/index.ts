@@ -111,6 +111,49 @@ Deno.serve(async(req:Request)=>{
   return json(data??{ok:true});
  }
 
+ if(input.action==="request_rematch"){
+  const roomId=String(input.roomId??"");
+  if(!/^[0-9a-f-]{36}$/i.test(roomId))return json({error:"Stanza non valida."},400);
+  const {data:sourceRoom,error:sourceError}=await admin.from("rooms").select("id,status,host_user_id").eq("id",roomId).maybeSingle();
+  if(sourceError||!sourceRoom)return json({error:"Stanza non trovata."},404);
+  if(sourceRoom.status!=="finished")return json({error:"Puoi richiedere una nuova partita solo al termine della partita."},409);
+  if(sourceRoom.host_user_id!==user.id)return json({error:"Solo chi ha creato la stanza può richiedere una nuova partita."},403);
+  const {data:hostMembership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).eq("is_active",true).maybeSingle();
+  if(!hostMembership)return json({error:"Non fai più parte di questa stanza."},403);
+  const {data:players,error:playersError}=await admin.from("room_players").select("id,user_id,display_name").eq("room_id",roomId).eq("is_active",true).neq("user_id",user.id);
+  if(playersError)return json({error:"Non è stato possibile recuperare i giocatori."},500);
+  if(!players?.length)return json({error:"Non ci sono altri giocatori da invitare."},409);
+  const {data:request,error:requestError}=await admin.from("rematch_requests").insert({source_room_id:roomId,host_user_id:user.id}).select("id").single();
+  if(requestError){
+   if(requestError.code==="23505")return json({error:"Hai già una richiesta di nuova partita in corso."},409);
+   console.error("request_rematch failed",requestError.code);
+   return json({error:"Non è stato possibile inviare la richiesta."},500);
+  }
+  const {error:inviteError}=await admin.from("rematch_responses").insert(players.map((p:any)=>({request_id:request.id,source_player_id:p.id,user_id:p.user_id,display_name:p.display_name})));
+  if(inviteError){
+   await admin.from("rematch_requests").delete().eq("id",request.id);
+   console.error("rematch invite creation failed",inviteError.code);
+   return json({error:"Non è stato possibile preparare gli inviti."},500);
+  }
+  return json({requestId:request.id,invitedCount:players.length});
+ }
+
+ if(input.action==="respond_rematch"){
+  const requestId=String(input.requestId??"");
+  const accept=input.accept===true;
+  if(!/^[0-9a-f-]{36}$/i.test(requestId))return json({error:"Richiesta non valida."},400);
+  const {data,error}=await admin.rpc("respond_to_rematch",{p_request_id:requestId,p_user_id:user.id,p_accept:accept});
+  if(error){
+   if(error.message.includes("REMATCH_NOT_FOUND"))return json({error:"Questa richiesta non è più disponibile."},404);
+   if(error.message.includes("NOT_INVITED_TO_REMATCH"))return json({error:"Non sei tra i giocatori invitati."},403);
+   if(error.message.includes("REMATCH_CLOSED"))return json({error:"La richiesta è già stata chiusa."},409);
+   if(error.message.includes("REMATCH_ROOM_NOT_AVAILABLE"))return json({error:"La nuova lobby non è più disponibile."},409);
+   console.error("respond_rematch failed",error.code,error.message);
+   return json({error:"Non è stato possibile registrare la risposta."},500);
+  }
+  return json(data);
+ }
+
  if(input.action==="get_game_state"){
   const roomId=String(input.roomId??"");
   let {data:room,error:roomError}=await admin.from("rooms").select("id,code,status,timer_seconds,current_round,current_turn,selection_round,turn_deadline,host_user_id").eq("id",roomId).single();
@@ -127,6 +170,21 @@ Deno.serve(async(req:Request)=>{
   const {data:players}=await admin.from("room_players").select("id,display_name,seat_no,score").eq("room_id",roomId).eq("is_active",true).order("seat_no");
   const {data:membership}=await admin.from("room_players").select("id").eq("room_id",roomId).eq("user_id",user.id).eq("is_active",true).maybeSingle();
   if(!membership)return json({error:"Non fai parte di questa stanza."},403);
+
+  let rematchInvite:any=null,rematchRoom:any=null;
+  const {data:latestRematch}=await admin.from("rematch_requests").select("id,status,new_room_id,host_user_id,created_at").eq("source_room_id",roomId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(latestRematch){
+   if(latestRematch.host_user_id===user.id&&latestRematch.new_room_id){
+    const {count:acceptedCount}=await admin.from("rematch_responses").select("id",{count:"exact",head:true}).eq("request_id",latestRematch.id).eq("response","accepted");
+    if((acceptedCount??0)>0){
+     const {data:newRoom}=await admin.from("rooms").select("id,code,status,timer_seconds").eq("id",latestRematch.new_room_id).maybeSingle();
+     if(newRoom)rematchRoom=newRoom;
+    }
+   } else if(latestRematch.host_user_id!==user.id&&latestRematch.status==="pending"){
+    const {data:myInvite}=await admin.from("rematch_responses").select("id,response").eq("request_id",latestRematch.id).eq("user_id",user.id).maybeSingle();
+    if(myInvite&&myInvite.response===null)rematchInvite={requestId:latestRematch.id};
+   }
+  }
 
   const {data:ownChoice}=await admin.from("secret_word_choices").select("id,envelope_code,word_option_id").eq("room_id",roomId).eq("player_id",membership.id).eq("round_no",room.selection_round??1).maybeSingle();
   const {count:selectedCount}=await admin.from("secret_word_choices").select("id,room_players!inner(id)",{count:"exact",head:true}).eq("room_id",roomId).eq("round_no",room.current_round===2?2:1).eq("room_players.is_active",true);
@@ -185,7 +243,7 @@ Deno.serve(async(req:Request)=>{
    const playerNames=new Map((answerPlayers??[]).map((p:any)=>[p.id,p.display_name]));
    revealed={round:previous.round_no,turn:previous.turn_no,word:(secret as any)?.word_options?.word??null,timedOut:previous.status==="expired",answers:answerRows.map((a:any)=>({answer:a.answer_text,correct:a.is_correct,playerName:playerNames.get(a.player_id)??"Giocatore"}))};
   }
-  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectionPlayerName,selectedPlayerIds,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed,previousAnswers});
+  return json({serverNow:new Date().toISOString(),room:{id:room.id,code:room.code,status:room.status,timer_seconds:room.timer_seconds,current_round:room.current_round,current_turn:room.current_turn,turn_deadline:room.turn_deadline,host_user_id:room.host_user_id},players:players??[],isHost:room.host_user_id===user.id,ownPlayerId:membership.id,rematchInvite,rematchRoom,ownChoice:ownChoice?{envelope_code:ownChoice.envelope_code,word_option_id:ownChoice.word_option_id}:null,ownEnvelope,canReserveEnvelope,selectionPlayerName,selectedPlayerIds,selectedCount:selectedCount??0,envelopes,turn,clues,secretWord,revealed,previousAnswers});
  }
 
 
