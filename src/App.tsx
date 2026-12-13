@@ -353,12 +353,12 @@ export default function App() {
         <div className="eyebrow landing-tagline">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
         <div className="game-mode-choices">
           <button className="game-mode-card" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>
-            <span className="game-mode-icon" aria-hidden="true">✦</span>
+            <span className="game-mode-icon game-mode-icon--classic" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M8 11.5h20.5a5 5 0 0 1 5 5V29a5 5 0 0 1-5 5H18l-8 5v-5.5a5 5 0 0 1-2-4V16.5a5 5 0 0 1 5-5Z"/><path d="M19 18h16a5 5 0 0 1 5 5v9a5 5 0 0 1-3 4.6V42l-7-5h-3"/></svg></span>
             <span className="game-mode-copy"><strong>Modalità Classica</strong><small>La partita multiplayer tradizionale, ognuno dal proprio dispositivo.</small></span>
             <span className="game-mode-arrow" aria-hidden="true">→</span>
           </button>
           <a className="game-mode-card game-mode-card--party" href="https://parola-nascosta-git-party-demo-russonrnico98-7336.vercel.app/party-demo.html">
-            <span className="game-mode-icon" aria-hidden="true">✧</span>
+            <span className="game-mode-icon game-mode-icon--party" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M19 8a5 5 0 0 1 10 0v15a5 5 0 0 1-10 0V8Z"/><path d="M13 21v2a11 11 0 0 0 22 0v-2M24 34v7m-8 0h16"/><path d="m8 10 3 3m29-3-3 3"/></svg></span>
             <span className="game-mode-copy"><strong>Modalità Party</strong><small>Un solo schermo condiviso, un conduttore e gli altri giocatori con il telefono.</small><em>Versione dimostrativa</em></span>
             <span className="game-mode-arrow" aria-hidden="true">→</span>
           </a>
