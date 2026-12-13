@@ -351,10 +351,19 @@ export default function App() {
       {!showEntryForm ? <div className="landing-content">
         <h1>Parola <em>Nascosta</em></h1>
         <div className="eyebrow landing-tagline">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
-        <div className="landing-actions">
-          <button className="button" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>Crea la stanza</button>
-          <button className="button button-outline" type="button" onClick={()=>{setMode("join");setMessage("");setShowEntryForm(true);}}>Entra con codice</button>
+        <div className="game-mode-choices">
+          <button className="game-mode-card" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>
+            <span className="game-mode-icon" aria-hidden="true">✦</span>
+            <span className="game-mode-copy"><strong>Modalità Classica</strong><small>La partita multiplayer tradizionale, ognuno dal proprio dispositivo.</small></span>
+            <span className="game-mode-arrow" aria-hidden="true">→</span>
+          </button>
+          <a className="game-mode-card game-mode-card--party" href="https://parola-nascosta-git-party-demo-russonrnico98-7336.vercel.app/party-demo.html">
+            <span className="game-mode-icon" aria-hidden="true">✧</span>
+            <span className="game-mode-copy"><strong>Modalità Party</strong><small>Un solo schermo condiviso, un conduttore e gli altri giocatori con il telefono.</small><em>Versione dimostrativa</em></span>
+            <span className="game-mode-arrow" aria-hidden="true">→</span>
+          </a>
         </div>
+        <p className="mode-selection-note">Scegli come vuoi giocare.</p>
 
       </div> : <div className="entry-form-shell"><form onSubmit={submitRoomAction}>
         <button className="back-button" type="button" onClick={()=>{setShowEntryForm(false);setMessage("");}}>← Indietro</button>
