@@ -353,7 +353,7 @@ export default function App() {
         <div className="eyebrow landing-tagline">GIOCA INSIEME. SCOPRI LA PAROLA.</div>
         <div className="game-mode-choices">
           <button className="game-mode-card" type="button" onClick={()=>{setMode("create");setMessage("");setShowEntryForm(true);}}>
-            <span className="game-mode-icon game-mode-icon--classic" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M8 11.5h20.5a5 5 0 0 1 5 5V29a5 5 0 0 1-5 5H18l-8 5v-5.5a5 5 0 0 1-2-4V16.5a5 5 0 0 1 5-5Z"/><path d="M19 18h16a5 5 0 0 1 5 5v9a5 5 0 0 1-3 4.6V42l-7-5h-3"/></svg></span>
+            <span className="game-mode-icon game-mode-icon--classic" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M7.5 10.5h20l-3.2 12.2H4.5L7.5 10.5Z" /><path d="m27.5 10.5 16 4.2-5.2 11.8-16-4.1 5.2-11.9Z" /><path d="m9 27.5 14.8-3.8 3.8 13.1-14.8 3.8L9 27.5Z" /><path d="m28.2 27.5 12.3-3.2 3 10.5-12.3 3.2-3-10.5Z" /><path d="M13 14.5h8M28.5 15.5l8 2M13.5 32l7-1.8M32 30l4.8-1.2" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"/></svg></span>
             <span className="game-mode-copy"><strong>Modalità Classica</strong><small>La partita multiplayer tradizionale, ognuno dal proprio dispositivo.</small></span>
             <span className="game-mode-arrow" aria-hidden="true">→</span>
           </button>
