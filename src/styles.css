@@ -1487,3 +1487,19 @@ button.envelope-card--closed:not(:disabled):active .envelope-art{transform:trans
 .leave-confirm-dialog .leave-stay-button{background:#315c43;border-color:#76a37b!important;color:#f1f5e9}
 .leave-confirm-dialog .leave-confirm-button{background:#6b302d;border-color:#b66e65!important;color:#fff0e8}
 @media(max-width:480px){.leave-confirm-dialog .rematch-dialog-actions{grid-template-columns:1fr}.leave-confirm-dialog .rematch-dialog-actions button{min-height:48px}}
+
+
+/* Scelta della modalità di gioco nella schermata iniziale */
+.game-mode-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(100%,760px);margin:10px auto 0}
+.game-mode-card{display:flex;align-items:center;gap:17px;min-height:132px;padding:22px 23px;text-align:left;text-decoration:none;color:#f5f2ea;background:rgba(14,31,25,.72);border:1px solid rgba(211,179,123,.48);border-radius:12px;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease;backdrop-filter:blur(8px)}
+.game-mode-card:hover{transform:translateY(-3px);border-color:#e0c18a;background:rgba(27,57,44,.88)}
+.game-mode-card--party{border-color:rgba(141,176,145,.55)}
+.game-mode-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(211,179,123,.55);border-radius:50%;font:24px Georgia,serif;color:#e5c88e}
+.game-mode-card--party .game-mode-icon{border-color:rgba(141,176,145,.65);color:#b8d2b7}
+.game-mode-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+.game-mode-copy strong{font:600 21px 'Playfair Display',Georgia,serif;color:#f4e5c8}
+.game-mode-copy small{font-size:11px;line-height:1.55;color:#c0c9c1}
+.game-mode-copy em{font-size:9px;font-style:normal;text-transform:uppercase;letter-spacing:1.4px;color:#c8a86d}
+.game-mode-arrow{margin-left:auto;color:#d4b77f;font-size:23px}
+.mode-selection-note{margin:18px 0 0;color:#aab8ae;font-size:11px;letter-spacing:.5px}
+@media(max-width:650px){.game-mode-choices{grid-template-columns:1fr;max-width:390px;gap:12px}.game-mode-card{min-height:112px;padding:18px}.game-mode-copy strong{font-size:19px}}
