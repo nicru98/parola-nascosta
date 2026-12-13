@@ -358,7 +358,7 @@ export default function App() {
             <span className="game-mode-arrow" aria-hidden="true">→</span>
           </button>
           <a className="game-mode-card game-mode-card--party" href="https://parola-nascosta-git-party-demo-russonrnico98-7336.vercel.app/party-demo.html">
-            <span className="game-mode-icon game-mode-icon--party" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M17 31 32 10l10 10-21 15-4-4Z"/><path d="m17 31 4 4m11-25 10 10"/><path d="m25 24 7-10m-3 14 7-10"/><path d="M11 12c2 1 3 2 4 4 1-2 2-3 4-4-2-1-3-2-4-4-1 2-2 3-4 4Z"/><path d="M25 5v4m7-2-2 3m9 2 3-2M8 22l4 1m-1 8 3-3m9 13 1-4m9 5 1-4"/><path d="M5 8c2 0 3 1 4 3m-2 8 3-1"/></svg></span>
+            <span className="game-mode-icon game-mode-icon--party" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M14.5 31.5 30.8 10.8a2 2 0 0 1 2.9-.2l7.2 7.2a2 2 0 0 1-.2 2.9L20.5 37l-6-5.5Z"/><path d="m14.5 31.5 6 5.5m10.3-26.2 10.1 10.1"/><path d="m24 25 7.5-9.5m-4.1 13.1 7.4-9.4"/><path d="m12 29-3.5 4m8.2-10.7-4.2-3.1"/><path d="M11 10.5c2.2.9 3.4 2.1 4.3 4.3.9-2.2 2.1-3.4 4.3-4.3-2.2-.9-3.4-2.1-4.3-4.3-.9 2.2-2.1 3.4-4.3 4.3Z"/><path d="M29 5v4m7-1-1.5 3m7 4 2.5-1.5M7 20l4 1m1 16 2-2m17 7 1-3"/></svg></span>
             <span className="game-mode-copy"><strong>Modalità Party</strong><small>Un solo schermo condiviso, un conduttore e gli altri giocatori con il telefono.</small><em>Versione dimostrativa</em></span>
             <span className="game-mode-arrow" aria-hidden="true">→</span>
           </a>
