@@ -29,17 +29,17 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 .final-stage p{color:#d2d9e8;margin:0;font-size:13px}
 .trophy{font-size:64px;display:inline-block;filter:drop-shadow(0 8px 18px #f4c65c55);animation:trophyPop .9s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes trophyPop{0%{transform:translateY(35px) scale(.3);opacity:0}70%{transform:translateY(-8px) scale(1.12)}100%{transform:translateY(0) scale(1);opacity:1}}
-.celebrants{display:flex;justify-content:center;align-items:flex-end;gap:clamp(20px,7vw,65px);height:105px;margin:12px auto 4px;position:relative;z-index:1}
-.celebrant{width:55px;height:82px;position:relative;animation:cheer 1s ease-in-out infinite alternate;transform-origin:bottom center}
-.celebrant:nth-child(2){animation-delay:.22s}.celebrant:nth-child(3){animation-delay:.45s}
-.person-head{position:absolute;width:27px;height:27px;border-radius:50%;background:#e8bd91;left:14px;top:3px;border:3px solid #f4d5ad}
-.person-body{position:absolute;width:35px;height:39px;border-radius:15px 15px 9px 9px;left:10px;top:32px;background:#7d9d8a;border:2px solid #b4cbb9}
-.celebrant:nth-child(2) .person-body{background:#d3a75d;border-color:#f1d18d}.celebrant:nth-child(3) .person-body{background:#a18bc9;border-color:#c8b9ec}
-.person-arm{position:absolute;width:9px;height:35px;border-radius:99px;background:#e8bd91;top:23px;transform-origin:bottom center}
-.person-arm.left{left:5px;transform:rotate(35deg);animation:armLeft .55s ease-in-out infinite alternate}
-.person-arm.right{right:4px;transform:rotate(-40deg);animation:armRight .55s ease-in-out infinite alternate}
-@keyframes cheer{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-13px) rotate(4deg)}}
-@keyframes armLeft{from{transform:rotate(25deg)}to{transform:rotate(75deg)}}@keyframes armRight{from{transform:rotate(-25deg)}to{transform:rotate(-75deg)}}
+.celebrants{display:flex;justify-content:center;align-items:flex-end;gap:clamp(18px,6vw,58px);height:150px;margin:10px auto 0;position:relative;z-index:1}
+.celebrant{width:88px;height:138px;overflow:visible;animation:happyJump  .82s cubic-bezier(.36,.07,.45,.98) infinite;transform-origin:bottom center}
+.celebrant:nth-child(2){animation-delay:.19s}.celebrant:nth-child(3){animation-delay:.38s}
+.celebrant svg{width:100%;height:100%;overflow:visible}
+.celebrant .arm{transform-box:fill-box;transform-origin:50% 90%;animation:armsUp .55s ease-in-out infinite alternate}
+.celebrant .arm.right{animation-delay:.12s}
+.celebrant .leg{transform-box:fill-box;transform-origin:50% 0}
+.celebrant:nth-child(2) .arm{animation-duration:.48s}.celebrant:nth-child(3) .arm{animation-duration:.62s}
+@keyframes happyJump{0%,100%{transform:translateY(0) rotate(-2deg)}35%{transform:translateY(-28px) rotate(2deg)}55%{transform:translateY(-31px) rotate(-1deg)}75%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes armsUp{from{transform:rotate(-18deg)}to{transform:rotate(24deg)}}
+@media(prefers-reduced-motion:reduce){.celebrant,.celebrant .arm{animation:none}}
 .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .confetti i{position:absolute;top:-18px;width:7px;height:13px;border-radius:2px;background:#f3c96e;animation:fall 3.8s linear infinite}
 .confetti i:nth-child(3n){background:#8fc3a2}.confetti i:nth-child(4n){background:#d6a6b8}.confetti i:nth-child(5n){background:#a995ff}
@@ -101,10 +101,58 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 <div class="trophy">🏆</div>
 <div class="eyebrow">Una partita da ricordare</div>
 <h2>Abbiamo una vincitrice!</h2><p>Complimenti a chi ha trovato più parole nascoste.</p>
-<div class="celebrants" aria-label="Personaggi che festeggiano">
-<div class="celebrant"><span class="person-head"></span><span class="person-body"></span><span class="person-arm left"></span><span class="person-arm right"></span></div>
-<div class="celebrant"><span class="person-head"></span><span class="person-body"></span><span class="person-arm left"></span><span class="person-arm right"></span></div>
-<div class="celebrant"><span class="person-head"></span><span class="person-body"></span><span class="person-arm left"></span><span class="person-arm right"></span></div>
+<div class="celebrants" aria-label="Personaggi completi che saltano e festeggiano">
+<div class="celebrant"><svg viewBox="0 0 90 140" role="img" aria-label="Personaggio stilizzato che festeggia">
+<ellipse cx="45" cy="133" rx="22" ry="4" fill="#080d19" opacity=".35"/>
+<g class="leg"><path d="M34 99 L30 122 Q29 129 36 129 L42 107" fill="#dca982" stroke="#d7a982" stroke-width="1.5"/><path d="M52 99 L59 121 Q62 128 68 125 L62 99" fill="#dca982" stroke="#d7a982" stroke-width="1.5"/><path d="M29 123 Q22 124 23 130 L40 131 Q44 128 39 124" fill="#e8eaf0"/><path d="M59 122 Q66 120 70 126 L69 131 L54 130 Q51 126 59 122" fill="#e8eaf0"/></g>
+<path d="M27 57 Q45 48 63 57 L68 101 Q45 110 22 101 Z" fill="#719b89" stroke="#f0d7ad" stroke-width="1.5"/>
+<path d="M27 62 Q17 51 13 34" fill="none" stroke="#dca982" stroke-width="9" stroke-linecap="round"/>
+<path class="arm left" d="M27 62 Q17 48 12 28" fill="none" stroke="#dca982" stroke-width="9" stroke-linecap="round"/>
+<path class="arm right" d="M63 62 Q76 46 79 27" fill="none" stroke="#dca982" stroke-width="9" stroke-linecap="round"/>
+<circle cx="12" cy="25" r="5" fill="#dca982"/><circle cx="80" cy="24" r="5" fill="#dca982"/>
+<path d="M31 55 Q45 49 59 55 L58 63 Q45 69 32 63Z" fill="#dca982"/>
+<ellipse cx="45" cy="34" rx="19" ry="22" fill="#dca982" stroke="#f4d5ad" stroke-width="1.5"/>
+<path d="M26 30 Q23 8 44 10 Q66 7 65 30 L59 25 Q48 17 34 25Z" fill="#46332c"/>
+<ellipse cx="38" cy="34" rx="2.1" ry="2.8" fill="#293044"/><ellipse cx="52" cy="34" rx="2.1" ry="2.8" fill="#293044"/>
+<circle cx="38.7" cy="33.2" r=".7" fill="white"/><circle cx="52.7" cy="33.2" r=".7" fill="white"/>
+<path d="M44 37 Q41 42 45 42" fill="none" stroke="#b77e61" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M39 46 Q45 52 52 45" fill="none" stroke="#8f3f46" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="32" cy="42" r="3" fill="#e98f87" opacity=".5"/><circle cx="58" cy="42" r="3" fill="#e98f87" opacity=".5"/>
+</svg></div>
+<div class="celebrant"><svg viewBox="0 0 90 140" role="img" aria-label="Personaggio stilizzato che festeggia">
+<ellipse cx="45" cy="133" rx="22" ry="4" fill="#080d19" opacity=".35"/>
+<g class="leg"><path d="M34 99 L30 122 Q29 129 36 129 L42 107" fill="#f0c49b" stroke="#d7a982" stroke-width="1.5"/><path d="M52 99 L59 121 Q62 128 68 125 L62 99" fill="#f0c49b" stroke="#d7a982" stroke-width="1.5"/><path d="M29 123 Q22 124 23 130 L40 131 Q44 128 39 124" fill="#e8eaf0"/><path d="M59 122 Q66 120 70 126 L69 131 L54 130 Q51 126 59 122" fill="#e8eaf0"/></g>
+<path d="M27 57 Q45 48 63 57 L68 101 Q45 110 22 101 Z" fill="#d4a454" stroke="#f0d7ad" stroke-width="1.5"/>
+<path d="M27 62 Q17 51 13 34" fill="none" stroke="#f0c49b" stroke-width="9" stroke-linecap="round"/>
+<path class="arm left" d="M27 62 Q17 48 12 28" fill="none" stroke="#f0c49b" stroke-width="9" stroke-linecap="round"/>
+<path class="arm right" d="M63 62 Q76 46 79 27" fill="none" stroke="#f0c49b" stroke-width="9" stroke-linecap="round"/>
+<circle cx="12" cy="25" r="5" fill="#f0c49b"/><circle cx="80" cy="24" r="5" fill="#f0c49b"/>
+<path d="M31 55 Q45 49 59 55 L58 63 Q45 69 32 63Z" fill="#f0c49b"/>
+<ellipse cx="45" cy="34" rx="19" ry="22" fill="#f0c49b" stroke="#f4d5ad" stroke-width="1.5"/>
+<path d="M26 31 Q25 8 45 10 Q64 9 65 30 Q54 19 43 23 Q35 27 26 31Z" fill="#46332c"/>
+<ellipse cx="38" cy="34" rx="2.1" ry="2.8" fill="#293044"/><ellipse cx="52" cy="34" rx="2.1" ry="2.8" fill="#293044"/>
+<circle cx="38.7" cy="33.2" r=".7" fill="white"/><circle cx="52.7" cy="33.2" r=".7" fill="white"/>
+<path d="M44 37 Q41 42 45 42" fill="none" stroke="#b77e61" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M39 46 Q45 52 52 45" fill="none" stroke="#8f3f46" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="32" cy="42" r="3" fill="#e98f87" opacity=".5"/><circle cx="58" cy="42" r="3" fill="#e98f87" opacity=".5"/>
+</svg></div>
+<div class="celebrant"><svg viewBox="0 0 90 140" role="img" aria-label="Personaggio stilizzato che festeggia">
+<ellipse cx="45" cy="133" rx="22" ry="4" fill="#080d19" opacity=".35"/>
+<g class="leg"><path d="M34 99 L30 122 Q29 129 36 129 L42 107" fill="#b87957" stroke="#d7a982" stroke-width="1.5"/><path d="M52 99 L59 121 Q62 128 68 125 L62 99" fill="#b87957" stroke="#d7a982" stroke-width="1.5"/><path d="M29 123 Q22 124 23 130 L40 131 Q44 128 39 124" fill="#e8eaf0"/><path d="M59 122 Q66 120 70 126 L69 131 L54 130 Q51 126 59 122" fill="#e8eaf0"/></g>
+<path d="M27 57 Q45 48 63 57 L68 101 Q45 110 22 101 Z" fill="#9a88c4" stroke="#f0d7ad" stroke-width="1.5"/>
+<path d="M27 62 Q17 51 13 34" fill="none" stroke="#b87957" stroke-width="9" stroke-linecap="round"/>
+<path class="arm left" d="M27 62 Q17 48 12 28" fill="none" stroke="#b87957" stroke-width="9" stroke-linecap="round"/>
+<path class="arm right" d="M63 62 Q76 46 79 27" fill="none" stroke="#b87957" stroke-width="9" stroke-linecap="round"/>
+<circle cx="12" cy="25" r="5" fill="#b87957"/><circle cx="80" cy="24" r="5" fill="#b87957"/>
+<path d="M31 55 Q45 49 59 55 L58 63 Q45 69 32 63Z" fill="#b87957"/>
+<ellipse cx="45" cy="34" rx="19" ry="22" fill="#b87957" stroke="#f4d5ad" stroke-width="1.5"/>
+<path d="M26 29 Q27 9 46 10 Q65 11 64 29 L57 21 Q43 28 33 22Z" fill="#46332c"/>
+<ellipse cx="38" cy="34" rx="2.1" ry="2.8" fill="#293044"/><ellipse cx="52" cy="34" rx="2.1" ry="2.8" fill="#293044"/>
+<circle cx="38.7" cy="33.2" r=".7" fill="white"/><circle cx="52.7" cy="33.2" r=".7" fill="white"/>
+<path d="M44 37 Q41 42 45 42" fill="none" stroke="#b77e61" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M39 46 Q45 52 52 45" fill="none" stroke="#8f3f46" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="32" cy="42" r="3" fill="#e98f87" opacity=".5"/><circle cx="58" cy="42" r="3" fill="#e98f87" opacity=".5"/>
+</svg></div>
 </div>
 <div class="final-winner">👑 MARTINA · VINCITRICE</div>
 </div>
