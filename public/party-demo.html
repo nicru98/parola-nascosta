@@ -24,6 +24,16 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 @media(max-width:760px){.wrap{padding:18px 13px 42px}.top{margin-bottom:14px}.intro{margin:18px auto}.intro h1{font-size:36px}.card{padding:17px;border-radius:18px}.lower,.hostgrid{grid-template-columns:1fr}.players{grid-template-columns:1fr 1fr}.boardhead{align-items:flex-start}.clue{padding:13px}.clueword{font-size:16px}.percent{font-size:17px}.tabs{gap:6px}.tab{padding:10px 12px;font-size:11px}.footer{align-items:flex-start;flex-direction:column}}
 
 /* Schermata finale animata */
+/* Look 3D cartoon: volumi più morbidi, luci e ombre */
+.final-stage{background:radial-gradient(ellipse at 50% 5%,#62502e 0%,#283a5c 48%,#151f35 100%)}
+.human{filter:drop-shadow(0 3px 1px #ffffff18) drop-shadow(0 9px 5px #0005) drop-shadow(0 17px 12px #0004);transform-style:preserve-3d}
+.human-body{filter:drop-shadow(0 2px 1px #ffffff25) drop-shadow(0 4px 2px #0003)}
+.human-body path,.human-body ellipse{stroke:rgba(35,29,39,.12);stroke-width:.7;paint-order:stroke fill}
+.human-body ellipse{filter:drop-shadow(0 1px 1px #fff5)}
+.winner-crown{filter:drop-shadow(0 3px 2px #0007) drop-shadow(0 -1px 1px #fff8)}
+.hand-trophy{filter:drop-shadow(0 4px 3px #0007) drop-shadow(0 -1px 1px #fff8)}
+@media(max-width:600px){.celebrants{gap:2px;height:190px}.human{width:clamp(88px,29vw,126px);height:190px}}
+
 .final-stage{position:relative;overflow:hidden;text-align:center;padding:30px 18px 26px;background:radial-gradient(ellipse at 50% 0%,#51452b 0%,#202c47 48%,#151f35 100%);border:1px solid #665637;border-radius:20px;margin-bottom:18px;min-height:290px}
 .final-stage h2{font:700 clamp(30px,5vw,46px) 'Space Grotesk';margin:12px 0 6px;color:#ffe09a}
 .final-stage p{color:#d2d9e8;margin:0;font-size:13px}
