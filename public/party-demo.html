@@ -64,6 +64,25 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 .final-caption{color:var(--muted);font-size:12px;text-align:center;margin:14px 0 0}
 
 
+
+/* Podio dei primi tre classificati */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;max-width:570px;margin:26px auto 8px;padding:8px 8px 0}
+.podium-place{width:30%;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.podium-place b{font:700 15px 'Space Grotesk';color:#f4f6ff}
+.podium-place small{font-size:12px;color:#d2d9e8}
+.podium-cup{font-size:43px;line-height:1.15;filter:drop-shadow(0 5px 8px #0005);animation:cupShine 2.2s ease-in-out infinite alternate}
+.podium-place.first .podium-cup{font-size:58px}
+.podium-cup.gold{filter:sepia(1) saturate(3) hue-rotate(350deg) drop-shadow(0 5px 8px #0006)}
+.podium-cup.silver{filter:grayscale(1) brightness(1.5) drop-shadow(0 5px 8px #0006)}
+.podium-cup.bronze{filter:sepia(.8) saturate(2) hue-rotate(335deg) drop-shadow(0 5px 8px #0006)}
+.podium-step{width:100%;display:grid;place-items:center;border:1px solid #ffffff25;border-bottom:0;border-radius:12px 12px 0 0;color:#fff;font:700 22px 'Space Grotesk';text-shadow:0 2px 4px #0006}
+.podium-step span{padding:12px}
+.podium-place.second .podium-step{height:76px;background:linear-gradient(145deg,#8b9aaa,#526176)}
+.podium-place.first .podium-step{height:108px;background:linear-gradient(145deg,#f3d77e,#a97827);border-color:#ffe8a0}
+.podium-place.third .podium-step{height:60px;background:linear-gradient(145deg,#bd8964,#754a35)}
+@keyframes cupShine{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
+@media(max-width:600px){.podium{gap:7px;margin-top:22px}.podium-cup{font-size:35px}.podium-place.first .podium-cup{font-size:48px}.podium-place b{font-size:13px}.podium-place small{font-size:11px}.podium-step span{padding:9px}.podium-place.second .podium-step{height:66px}.podium-place.first .podium-step{height:92px}.podium-place.third .podium-step{height:52px}}
+
 /* Personaggi ridisegnati: silhouette intere, arti separati e volumi cartoon */
 .celebrants{height:250px;align-items:flex-end;gap:clamp(0px,2.5vw,26px);max-width:620px}
 .human{width:clamp(112px,20vw,180px);height:250px;overflow:visible;filter:drop-shadow(0 10px 8px #0006);animation:happyJump 1s cubic-bezier(.36,.07,.45,.98) infinite;transform-origin:50% 100%}
@@ -134,6 +153,11 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 <div class="eyebrow">Una partita da ricordare</div>
 <h2>Abbiamo una vincitrice!</h2><p>Complimenti a chi ha trovato più parole nascoste.</p>
 
+<div class="podium" aria-label="Podio dei primi tre classificati">
+  <div class="podium-place second"><div class="podium-cup silver">🏆</div><b>Luca</b><small>28 pt</small><div class="podium-step"><span>2°</span></div></div>
+  <div class="podium-place first"><div class="podium-cup gold">🏆</div><b>Martina</b><small>34 pt</small><div class="podium-step"><span>1°</span></div></div>
+  <div class="podium-place third"><div class="podium-cup bronze">🏆</div><b>Andrea</b><small>22 pt</small><div class="podium-step"><span>3°</span></div></div>
+</div>
 <div class="final-winner">👑 MARTINA · VINCITRICE</div>
 </div>
 <div class="wordarea" style="padding:8px 0 18px"><div class="eyebrow">Il verdetto</div><h2>Classifica finale</h2><p>Dieci turni, tante parole e un solo vincitore.</p></div>
