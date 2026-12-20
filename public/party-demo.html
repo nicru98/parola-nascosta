@@ -63,6 +63,23 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 .final-table{margin-top:16px}.final-table .rank:first-child{background:linear-gradient(100deg,#4a3b22,#29344b);border-color:#e0bb68;box-shadow:0 0 24px #dcb75a18}
 .final-caption{color:var(--muted);font-size:12px;text-align:center;margin:14px 0 0}
 
+
+/* Personaggi ridisegnati: silhouette intere, arti separati e volumi cartoon */
+.celebrants{height:250px;align-items:flex-end;gap:clamp(0px,2.5vw,26px);max-width:620px}
+.human{width:clamp(112px,20vw,180px);height:250px;overflow:visible;filter:drop-shadow(0 10px 8px #0006);animation:happyJump 1s cubic-bezier(.36,.07,.45,.98) infinite;transform-origin:50% 100%}
+.human-left{animation-delay:.14s}.human-right{animation-delay:.3s}
+.human .arms{transform-box:fill-box;transform-origin:50% 100%;animation:armsUp .72s ease-in-out infinite alternate}
+.human-left .arms{transform-origin:50% 100%;animation-delay:.1s}
+.human-right .arms{animation-delay:.24s}
+.winner-human .arms{animation-duration:.62s}
+.human .winner-crown{transform-origin:90px 20px;animation:crownBob 1s ease-in-out infinite alternate;filter:drop-shadow(0 3px 2px #0007)}
+.human .hand-trophy{transform-origin:145px 40px;animation:armsUp .65s ease-in-out infinite alternate;filter:drop-shadow(0 4px 3px #0007)}
+.human-body{display:none}
+@keyframes happyJump{0%,100%{transform:translateY(0) rotate(-1.5deg)}38%{transform:translateY(-22px) rotate(1.5deg)}65%{transform:translateY(-27px) rotate(-1deg)}}
+@keyframes armsUp{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}
+@media(max-width:600px){.celebrants{height:210px;gap:0}.human{width:clamp(105px,32vw,145px);height:210px}}
+@media(prefers-reduced-motion:reduce){.human,.human .arms,.human .winner-crown,.human .hand-trophy{animation:none}}
+
 </style>
 </head>
 <body>
@@ -116,68 +133,110 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 <div class="trophy">🏆</div>
 <div class="eyebrow">Una partita da ricordare</div>
 <h2>Abbiamo una vincitrice!</h2><p>Complimenti a chi ha trovato più parole nascoste.</p>
-<div class="celebrants" aria-label="Tre persone stilizzate che festeggiano">
-<svg class="human" viewBox="0 0 150 220" role="img" aria-label="Giocatrice che festeggia">
-<ellipse cx="75" cy="210" rx="35" ry="6" fill="#080d19" opacity=".4"/>
-<g class="human-body">
-<path d="M56 133 L51 181 L47 202 Q47 210 58 210 L69 176 L78 176 L87 205 Q91 212 102 207 L94 174 L92 132Z" fill="#dca982"/>
-<path d="M46 201 Q37 207 42 214 L68 214 Q74 210 66 204Z M87 203 Q96 198 105 205 L111 212 Q108 217 88 215Z" fill="#e9e9e5"/>
-<path d="M52 91 Q75 78 98 92 L106 145 Q76 157 45 144Z" fill="#6f9c88"/>
-<path d="M52 99 Q34 103 29 75 L20 47" fill="none" stroke="#dca982" stroke-width="14" stroke-linecap="round"/>
-<path d="M97 99 Q117 94 119 68 L130 43" fill="none" stroke="#dca982" stroke-width="14" stroke-linecap="round"/>
-<path d="M14 39 Q20 30 27 38 L31 47 Q25 55 17 49Z M125 34 Q135 29 139 39 L136 50 Q127 54 123 44Z" fill="#dca982"/>
-<path d="M65 77 L85 77 L86 94 Q75 102 64 94Z" fill="#c88f70"/>
-<ellipse cx="75" cy="53" rx="27" ry="31" fill="#dca982"/>
-<path d="M48 51 Q42 20 72 17 Q105 16 103 51 L96 40 Q80 29 63 39 L51 57Z" fill="#47352e"/>
-<path d="M53 37 Q63 12 88 21" fill="none" stroke="#604638" stroke-width="8" stroke-linecap="round"/>
-<ellipse cx="65" cy="53" rx="3" ry="4" fill="#263044"/><ellipse cx="85" cy="53" rx="3" ry="4" fill="#263044"/>
-<circle cx="66" cy="52" r="1" fill="white"/><circle cx="86" cy="52" r="1" fill="white"/>
-<path d="M74 57 Q69 66 76 66" fill="none" stroke="#b77e61" stroke-width="2" stroke-linecap="round"/>
-<path d="M64 72 Q75 83 87 70" fill="none" stroke="#8c3d48" stroke-width="3" stroke-linecap="round"/>
-<circle cx="54" cy="66" r="5" fill="#ef9a91" opacity=".45"/><circle cx="96" cy="66" r="5" fill="#ef9a91" opacity=".45"/>
-</g></svg>
-<svg class="human winner-human" viewBox="0 0 150 220" role="img" aria-label="Vincitore con corona e coppa">
-<ellipse cx="75" cy="210" rx="35" ry="6" fill="#080d19" opacity=".4"/>
-<g class="human-body">
-<path d="M56 133 L51 181 L47 202 Q47 210 58 210 L69 176 L78 176 L87 205 Q91 212 102 207 L94 174 L92 132Z" fill="#efc49b"/>
-<path d="M46 201 Q37 207 42 214 L68 214 Q74 210 66 204Z M87 203 Q96 198 105 205 L111 212 Q108 217 88 215Z" fill="#e9e9e5"/>
-<path d="M52 91 Q75 78 98 92 L106 145 Q76 157 45 144Z" fill="#d1a354"/>
-<path d="M52 99 Q34 103 29 75 L20 47" fill="none" stroke="#efc49b" stroke-width="14" stroke-linecap="round"/>
-<path d="M97 99 Q117 94 119 68 L130 43" fill="none" stroke="#efc49b" stroke-width="14" stroke-linecap="round"/>
-<path d="M14 39 Q20 30 27 38 L31 47 Q25 55 17 49Z" fill="#efc49b"/>
-<path d="M124 34 L137 28 L142 38 L137 48 L126 46Z" fill="#efc49b"/>
-<path d="M65 77 L85 77 L86 94 Q75 102 64 94Z" fill="#d4a47f"/>
-<ellipse cx="75" cy="53" rx="27" ry="31" fill="#efc49b"/>
-<path d="M48 51 Q42 20 72 17 Q105 16 103 51 L96 40 Q80 29 63 39 L51 57Z" fill="#382c29"/>
-<path d="M51 34 Q68 8 94 28" fill="none" stroke="#4b3931" stroke-width="9" stroke-linecap="round"/>
-<ellipse cx="65" cy="53" rx="3" ry="4" fill="#263044"/><ellipse cx="85" cy="53" rx="3" ry="4" fill="#263044"/>
-<circle cx="66" cy="52" r="1" fill="white"/><circle cx="86" cy="52" r="1" fill="white"/>
-<path d="M74 57 Q69 66 76 66" fill="none" stroke="#c28c6c" stroke-width="2" stroke-linecap="round"/>
-<path d="M64 72 Q75 84 88 70" fill="none" stroke="#8c3d48" stroke-width="3.5" stroke-linecap="round"/>
-<circle cx="54" cy="66" r="5" fill="#ef9a91" opacity=".45"/><circle cx="96" cy="66" r="5" fill="#ef9a91" opacity=".45"/>
+
+<div class="celebrants" aria-label="Tre personaggi 3D cartoon che festeggiano">
+<svg class="human human-left" viewBox="0 0 180 250" role="img" aria-label="Giocatrice che festeggia">
+<defs>
+ <linearGradient id="skinA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd9b8"/><stop offset=".55" stop-color="#d99a70"/><stop offset="1" stop-color="#a96349"/></linearGradient>
+ <linearGradient id="shirtA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a9d8bd"/><stop offset=".55" stop-color="#639b83"/><stop offset="1" stop-color="#386653"/></linearGradient>
+ <linearGradient id="hairA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#76503c"/><stop offset="1" stop-color="#30201d"/></linearGradient>
+ <linearGradient id="shoeA"><stop stop-color="#fff"/><stop offset="1" stop-color="#aebbc9"/></linearGradient>
+</defs>
+<ellipse cx="90" cy="239" rx="39" ry="7" fill="#050914" opacity=".38"/>
+<!-- gambe e scarpe -->
+<path d="M66 159 L61 205 Q59 218 55 226 L78 229 L91 184 L99 184 L108 224 L132 221 L119 159Z" fill="url(#skinA)" stroke="#874e3b" stroke-opacity=".22" stroke-width="2"/>
+<path d="M54 218 Q43 221 43 233 Q57 241 83 235 L83 229 L77 222Z M108 221 L105 234 Q121 242 145 234 Q147 224 132 219 L126 214Z" fill="url(#shoeA)" stroke="#8795a7" stroke-width="2"/>
+<path d="M47 232 Q62 237 80 232 M111 234 Q128 239 142 232" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+<!-- braccia dietro al busto -->
+<g class="arms">
+ <path d="M65 105 Q48 91 39 68 L28 42" fill="none" stroke="#8e5742" stroke-width="20" stroke-linecap="round"/>
+ <path d="M65 103 Q49 89 41 67 L30 43" fill="none" stroke="url(#skinA)" stroke-width="15" stroke-linecap="round"/>
+ <path d="M114 104 Q133 88 140 65 L151 39" fill="none" stroke="#8e5742" stroke-width="20" stroke-linecap="round"/>
+ <path d="M114 102 Q131 87 138 64 L150 40" fill="none" stroke="url(#skinA)" stroke-width="15" stroke-linecap="round"/>
+ <path d="M22 39 Q18 29 26 24 Q35 22 38 32 L36 45 Q30 53 24 46Z M145 37 Q143 27 151 22 Q161 23 162 33 L158 46 Q151 52 146 44Z" fill="url(#skinA)" stroke="#a9684e" stroke-width="1.5"/>
 </g>
-<g class="winner-crown"><path d="M53 22 L48 4 L66 14 L75 -2 L85 14 L102 4 L97 23Z" fill="#ffd36b" stroke="#fff0b5" stroke-width="2"/><path d="M53 22 H97 V28 H53Z" fill="#e9ad45"/><circle cx="48" cy="4" r="3" fill="#fff1b7"/><circle cx="75" cy="-2" r="3" fill="#fff1b7"/><circle cx="102" cy="4" r="3" fill="#fff1b7"/></g>
-<g class="hand-trophy" transform="translate(113 34)"><path d="M0 0 H24 V13 Q24 27 12 27 Q0 27 0 13Z" fill="#f3c65e" stroke="#fff0b5" stroke-width="2"/><path d="M0 5 H-8 Q-9 19 5 19 M24 5 H32 Q33 19 19 19" fill="none" stroke="#f3c65e" stroke-width="4"/><path d="M12 27 V36 M4 37 H20" stroke="#f3c65e" stroke-width="4" stroke-linecap="round"/></g>
+<!-- busto -->
+<path d="M67 91 Q89 82 112 92 Q124 101 126 151 Q91 166 54 151 Q55 112 67 91Z" fill="url(#shirtA)" stroke="#315d4b" stroke-width="2"/>
+<path d="M75 91 Q90 104 105 91" fill="none" stroke="#d7f0df" stroke-width="4" opacity=".7"/>
+<path d="M64 151 Q91 159 119 151" fill="none" stroke="#315d4b" stroke-width="3" opacity=".5"/>
+<!-- collo e testa -->
+<path d="M78 77 L102 77 L105 98 Q90 110 75 97Z" fill="url(#skinA)"/>
+<ellipse cx="90" cy="54" rx="31" ry="37" fill="url(#skinA)" stroke="#a96c51" stroke-width="1.5"/>
+<path d="M59 53 Q51 18 82 12 Q118 7 123 42 L116 59 Q109 38 94 34 Q77 31 63 48 L62 64Z" fill="url(#hairA)"/>
+<path d="M61 43 Q63 12 96 14 Q115 16 122 34 Q103 25 88 29 Q72 30 61 43Z" fill="#805a42"/>
+<path d="M64 46 Q53 64 58 89 Q48 75 51 53Z M116 44 Q131 62 122 86 L116 75Z" fill="#3a2924"/>
+<ellipse cx="78" cy="55" rx="4" ry="5" fill="#263044"/><ellipse cx="101" cy="55" rx="4" ry="5" fill="#263044"/>
+<circle cx="79" cy="53" r="1.5" fill="#fff"/><circle cx="102" cy="53" r="1.5" fill="#fff"/>
+<path d="M90 59 Q85 69 92 70" fill="none" stroke="#a9684e" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M78 77 Q90 89 104 76" fill="none" stroke="#8b3d48" stroke-width="4" stroke-linecap="round"/>
+<path d="M81 78 Q91 84 101 78" fill="none" stroke="#fff0e4" stroke-width="2"/>
+<ellipse cx="68" cy="68" rx="6" ry="4" fill="#ef9a91" opacity=".45"/><ellipse cx="112" cy="68" rx="6" ry="4" fill="#ef9a91" opacity=".45"/>
 </svg>
-<svg class="human" viewBox="0 0 150 220" role="img" aria-label="Giocatore che festeggia">
-<ellipse cx="75" cy="210" rx="35" ry="6" fill="#080d19" opacity=".4"/>
-<g class="human-body">
-<path d="M56 133 L51 181 L47 202 Q47 210 58 210 L69 176 L78 176 L87 205 Q91 212 102 207 L94 174 L92 132Z" fill="#b87957"/>
-<path d="M46 201 Q37 207 42 214 L68 214 Q74 210 66 204Z M87 203 Q96 198 105 205 L111 212 Q108 217 88 215Z" fill="#e9e9e5"/>
-<path d="M52 91 Q75 78 98 92 L106 145 Q76 157 45 144Z" fill="#9888c3"/>
-<path d="M52 99 Q34 103 29 75 L20 47" fill="none" stroke="#b87957" stroke-width="14" stroke-linecap="round"/>
-<path d="M97 99 Q117 94 119 68 L130 43" fill="none" stroke="#b87957" stroke-width="14" stroke-linecap="round"/>
-<path d="M14 39 Q20 30 27 38 L31 47 Q25 55 17 49Z M125 34 Q135 29 139 39 L136 50 Q127 54 123 44Z" fill="#b87957"/>
-<path d="M65 77 L85 77 L86 94 Q75 102 64 94Z" fill="#a96e50"/>
-<ellipse cx="75" cy="53" rx="27" ry="31" fill="#b87957"/>
-<path d="M48 51 Q42 20 72 17 Q105 16 103 51 L96 40 Q80 29 63 39 L51 57Z" fill="#302b2a"/>
-<path d="M50 33 Q69 12 93 27" fill="none" stroke="#463633" stroke-width="9" stroke-linecap="round"/>
-<ellipse cx="65" cy="53" rx="3" ry="4" fill="#263044"/><ellipse cx="85" cy="53" rx="3" ry="4" fill="#263044"/>
-<circle cx="66" cy="52" r="1" fill="white"/><circle cx="86" cy="52" r="1" fill="white"/>
-<path d="M74 57 Q69 66 76 66" fill="none" stroke="#925e49" stroke-width="2" stroke-linecap="round"/>
-<path d="M64 72 Q75 83 87 70" fill="none" stroke="#783a43" stroke-width="3" stroke-linecap="round"/>
-<circle cx="54" cy="66" r="5" fill="#ef9a91" opacity=".45"/><circle cx="96" cy="66" r="5" fill="#ef9a91" opacity=".45"/>
-</g></svg></div>
+
+<svg class="human winner-human" viewBox="0 0 180 250" role="img" aria-label="Vincitore con corona e coppa">
+<defs>
+ <linearGradient id="skinB" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0bd"/><stop offset=".55" stop-color="#d99c73"/><stop offset="1" stop-color="#a7664d"/></linearGradient>
+ <linearGradient id="shirtB" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe19a"/><stop offset=".55" stop-color="#d5a447"/><stop offset="1" stop-color="#91652b"/></linearGradient>
+ <linearGradient id="hairB"><stop stop-color="#65483a"/><stop offset="1" stop-color="#241c1a"/></linearGradient>
+ <linearGradient id="goldB" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2a8"/><stop offset=".45" stop-color="#ffc84f"/><stop offset="1" stop-color="#b87520"/></linearGradient>
+</defs>
+<ellipse cx="90" cy="239" rx="40" ry="7" fill="#050914" opacity=".4"/>
+<path d="M67 159 L62 205 L56 226 L81 230 L92 184 L101 184 L109 225 L134 221 L120 158Z" fill="url(#skinB)" stroke="#8c563f" stroke-opacity=".3" stroke-width="2"/>
+<path d="M55 220 Q43 224 45 235 Q61 242 84 235 L83 229 L77 221Z M109 221 L107 235 Q126 243 147 234 Q147 225 133 219 L126 214Z" fill="#f3f1ec" stroke="#b3b8c2" stroke-width="2"/>
+<g class="arms">
+ <path d="M66 105 Q48 88 40 65 L29 40" fill="none" stroke="#8b5540" stroke-width="21" stroke-linecap="round"/>
+ <path d="M66 103 Q50 87 42 64 L31 41" fill="none" stroke="url(#skinB)" stroke-width="16" stroke-linecap="round"/>
+ <path d="M115 105 Q137 93 141 70 L146 57" fill="none" stroke="#8b5540" stroke-width="21" stroke-linecap="round"/>
+ <path d="M115 103 Q134 91 138 69 L144 57" fill="none" stroke="url(#skinB)" stroke-width="16" stroke-linecap="round"/>
+ <path d="M23 38 Q20 27 28 23 Q38 23 39 34 L36 47 Q29 54 24 45Z" fill="url(#skinB)" stroke="#a9684e" stroke-width="1.5"/>
+</g>
+<path d="M67 91 Q90 81 113 92 Q126 103 127 152 Q91 166 54 152 Q55 111 67 91Z" fill="url(#shirtB)" stroke="#936526" stroke-width="2"/>
+<path d="M76 91 Q90 105 105 91" fill="none" stroke="#fff0c0" stroke-width="4" opacity=".8"/>
+<path d="M78 77 L102 77 L105 98 Q90 109 75 97Z" fill="url(#skinB)"/>
+<ellipse cx="90" cy="54" rx="31" ry="37" fill="url(#skinB)" stroke="#a96c51" stroke-width="1.5"/>
+<path d="M59 53 Q52 19 82 12 Q118 7 123 43 L116 59 Q109 38 94 34 Q77 31 63 48Z" fill="url(#hairB)"/>
+<path d="M62 38 Q73 8 103 17 Q117 21 122 37 Q98 27 82 31Z" fill="#72503e"/>
+<ellipse cx="78" cy="55" rx="4" ry="5" fill="#263044"/><ellipse cx="101" cy="55" rx="4" ry="5" fill="#263044"/>
+<circle cx="79" cy="53" r="1.5" fill="#fff"/><circle cx="102" cy="53" r="1.5" fill="#fff"/>
+<path d="M90 59 Q85 69 92 70" fill="none" stroke="#a9684e" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M77 76 Q90 91 105 75" fill="none" stroke="#833d47" stroke-width="4" stroke-linecap="round"/>
+<path d="M81 78 Q91 84 101 78" fill="none" stroke="#fff0e4" stroke-width="2"/>
+<g class="winner-crown"><path d="M63 20 L57 0 L76 12 L90 -8 L104 12 L123 0 L117 22Z" fill="url(#goldB)" stroke="#fff0b5" stroke-width="2.5"/><path d="M63 20 H117 V28 H63Z" fill="#c88a2e"/><circle cx="57" cy="0" r="4" fill="#fff6c8"/><circle cx="90" cy="-8" r="4" fill="#fff6c8"/><circle cx="123" cy="0" r="4" fill="#fff6c8"/></g>
+<!-- coppa tenuta dalla mano destra -->
+<g class="hand-trophy" transform="translate(137 22)"><path d="M0 0 H27 V16 Q27 32 13.5 32 Q0 32 0 16Z" fill="url(#goldB)" stroke="#fff0b5" stroke-width="2"/><path d="M0 5 H-10 Q-11 23 6 22 M27 5 H37 Q38 23 21 22" fill="none" stroke="#e9b64d" stroke-width="5"/><path d="M13.5 32 V43 M4 44 H23" stroke="#f4c75c" stroke-width="5" stroke-linecap="round"/><path d="M6 5 H21" stroke="#fff5c9" stroke-width="3" opacity=".8"/></g>
+<path d="M138 51 Q147 46 153 49 Q158 54 153 60 L146 65" fill="none" stroke="url(#skinB)" stroke-width="12" stroke-linecap="round"/>
+</svg>
+
+<svg class="human human-right" viewBox="0 0 180 250" role="img" aria-label="Giocatore che festeggia">
+<defs>
+ <linearGradient id="skinC" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7b28a"/><stop offset=".55" stop-color="#b97855"/><stop offset="1" stop-color="#78432f"/></linearGradient>
+ <linearGradient id="shirtC" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5b7f1"/><stop offset=".55" stop-color="#8f7abd"/><stop offset="1" stop-color="#594879"/></linearGradient>
+ <linearGradient id="hairC"><stop stop-color="#51413a"/><stop offset="1" stop-color="#211c1a"/></linearGradient>
+</defs>
+<ellipse cx="90" cy="239" rx="39" ry="7" fill="#050914" opacity=".38"/>
+<path d="M66 159 L61 205 L55 226 L79 230 L91 184 L100 184 L109 225 L133 221 L119 159Z" fill="url(#skinC)" stroke="#78432f" stroke-opacity=".25" stroke-width="2"/>
+<path d="M54 220 Q42 224 44 235 Q60 242 83 235 L82 229 L77 221Z M108 221 L106 235 Q124 243 146 234 Q147 225 132 219 L126 214Z" fill="#f3f1ec" stroke="#b3b8c2" stroke-width="2"/>
+<g class="arms">
+ <path d="M65 104 Q47 89 39 66 L28 41" fill="none" stroke="#74432f" stroke-width="21" stroke-linecap="round"/>
+ <path d="M65 102 Q49 87 41 65 L30 42" fill="none" stroke="url(#skinC)" stroke-width="16" stroke-linecap="round"/>
+ <path d="M115 105 Q134 91 140 67 L151 42" fill="none" stroke="#74432f" stroke-width="21" stroke-linecap="round"/>
+ <path d="M115 103 Q132 89 138 66 L150 43" fill="none" stroke="url(#skinC)" stroke-width="16" stroke-linecap="round"/>
+ <path d="M22 39 Q18 29 26 24 Q35 22 38 32 L36 46 Q29 53 23 45Z M145 39 Q143 29 151 24 Q161 25 162 35 L158 48 Q151 54 146 46Z" fill="url(#skinC)" stroke="#8e5138" stroke-width="1.5"/>
+</g>
+<path d="M67 91 Q90 82 113 92 Q125 102 126 152 Q90 166 54 152 Q55 111 67 91Z" fill="url(#shirtC)" stroke="#594879" stroke-width="2"/>
+<path d="M76 91 Q90 104 105 91" fill="none" stroke="#e9e1ff" stroke-width="4" opacity=".7"/>
+<path d="M78 77 L102 77 L105 98 Q90 109 75 97Z" fill="url(#skinC)"/>
+<ellipse cx="90" cy="54" rx="31" ry="37" fill="url(#skinC)" stroke="#874d35" stroke-width="1.5"/>
+<path d="M59 53 Q52 18 82 12 Q118 7 123 43 L116 59 Q109 38 94 34 Q77 31 63 48Z" fill="url(#hairC)"/>
+<path d="M61 38 Q75 8 105 17 Q119 22 122 38 Q100 28 82 31Z" fill="#655047"/>
+<ellipse cx="78" cy="55" rx="4" ry="5" fill="#263044"/><ellipse cx="101" cy="55" rx="4" ry="5" fill="#263044"/>
+<circle cx="79" cy="53" r="1.5" fill="#fff"/><circle cx="102" cy="53" r="1.5" fill="#fff"/>
+<path d="M90 59 Q85 69 92 70" fill="none" stroke="#8e5138" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M77 76 Q90 90 105 75" fill="none" stroke="#783844" stroke-width="4" stroke-linecap="round"/>
+<path d="M81 78 Q91 84 101 78" fill="none" stroke="#fff0e4" stroke-width="2"/>
+<ellipse cx="68" cy="68" rx="6" ry="4" fill="#ef9a91" opacity=".4"/><ellipse cx="112" cy="68" rx="6" ry="4" fill="#ef9a91" opacity=".4"/>
+</svg>
+</div>
 <div class="final-winner">👑 MARTINA · VINCITRICE</div>
 </div>
 <div class="wordarea" style="padding:8px 0 18px"><div class="eyebrow">Il verdetto</div><h2>Classifica finale</h2><p>Dieci turni, tante parole e un solo vincitore.</p></div>
