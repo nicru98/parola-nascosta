@@ -22,6 +22,32 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#e8f8ed;color:#173b2a;padding:12px 18px;border-radius:99px;font-weight:700;font-size:13px;box-shadow:0 8px 30px #0005;opacity:0;pointer-events:none;transition:.25s}.toast.show{opacity:1}
 .hidden{display:none!important}
 @media(max-width:760px){.wrap{padding:18px 13px 42px}.top{margin-bottom:14px}.intro{margin:18px auto}.intro h1{font-size:36px}.card{padding:17px;border-radius:18px}.lower,.hostgrid{grid-template-columns:1fr}.players{grid-template-columns:1fr 1fr}.boardhead{align-items:flex-start}.clue{padding:13px}.clueword{font-size:16px}.percent{font-size:17px}.tabs{gap:6px}.tab{padding:10px 12px;font-size:11px}.footer{align-items:flex-start;flex-direction:column}}
+
+/* Schermata finale animata */
+.final-stage{position:relative;overflow:hidden;text-align:center;padding:30px 18px 26px;background:radial-gradient(ellipse at 50% 0%,#51452b 0%,#202c47 48%,#151f35 100%);border:1px solid #665637;border-radius:20px;margin-bottom:18px;min-height:290px}
+.final-stage h2{font:700 clamp(30px,5vw,46px) 'Space Grotesk';margin:12px 0 6px;color:#ffe09a}
+.final-stage p{color:#d2d9e8;margin:0;font-size:13px}
+.trophy{font-size:64px;display:inline-block;filter:drop-shadow(0 8px 18px #f4c65c55);animation:trophyPop .9s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes trophyPop{0%{transform:translateY(35px) scale(.3);opacity:0}70%{transform:translateY(-8px) scale(1.12)}100%{transform:translateY(0) scale(1);opacity:1}}
+.celebrants{display:flex;justify-content:center;align-items:flex-end;gap:clamp(20px,7vw,65px);height:105px;margin:12px auto 4px;position:relative;z-index:1}
+.celebrant{width:55px;height:82px;position:relative;animation:cheer 1s ease-in-out infinite alternate;transform-origin:bottom center}
+.celebrant:nth-child(2){animation-delay:.22s}.celebrant:nth-child(3){animation-delay:.45s}
+.person-head{position:absolute;width:27px;height:27px;border-radius:50%;background:#e8bd91;left:14px;top:3px;border:3px solid #f4d5ad}
+.person-body{position:absolute;width:35px;height:39px;border-radius:15px 15px 9px 9px;left:10px;top:32px;background:#7d9d8a;border:2px solid #b4cbb9}
+.celebrant:nth-child(2) .person-body{background:#d3a75d;border-color:#f1d18d}.celebrant:nth-child(3) .person-body{background:#a18bc9;border-color:#c8b9ec}
+.person-arm{position:absolute;width:9px;height:35px;border-radius:99px;background:#e8bd91;top:23px;transform-origin:bottom center}
+.person-arm.left{left:5px;transform:rotate(35deg);animation:armLeft .55s ease-in-out infinite alternate}
+.person-arm.right{right:4px;transform:rotate(-40deg);animation:armRight .55s ease-in-out infinite alternate}
+@keyframes cheer{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-13px) rotate(4deg)}}
+@keyframes armLeft{from{transform:rotate(25deg)}to{transform:rotate(75deg)}}@keyframes armRight{from{transform:rotate(-25deg)}to{transform:rotate(-75deg)}}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-18px;width:7px;height:13px;border-radius:2px;background:#f3c96e;animation:fall 3.8s linear infinite}
+.confetti i:nth-child(3n){background:#8fc3a2}.confetti i:nth-child(4n){background:#d6a6b8}.confetti i:nth-child(5n){background:#a995ff}
+@keyframes fall{to{transform:translateY(360px) rotate(680deg);opacity:.1}}
+.final-winner{display:inline-flex;align-items:center;gap:9px;margin-top:14px;padding:10px 18px;border:1px solid #a88b4c;background:#3c3425;border-radius:99px;color:#ffe09a;font-weight:800}
+.final-table{margin-top:16px}.final-table .rank:first-child{background:linear-gradient(100deg,#4a3b22,#29344b);border-color:#e0bb68;box-shadow:0 0 24px #dcb75a18}
+.final-caption{color:var(--muted);font-size:12px;text-align:center;margin:14px 0 0}
+
 </style>
 </head>
 <body>
@@ -29,7 +55,7 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 <header class="top"><div class="brand"><div class="logo">?</div><div><strong>PAROLA NASCOSTA</strong><small>La modalità Party</small></div></div><span class="demo">VERSIONE DIMOSTRATIVA</span></header>
 <section class="intro"><div class="eyebrow">Un solo schermo. Tutti in gioco.</div><h1>La sfida è di gruppo.</h1><p>Scopri come funzionerà la nuova modalità Party.</p></section>
 <nav class="tabs" aria-label="Schermate demo">
-<button class="tab active" data-view="board">▣ Schermo condiviso</button><button class="tab" data-view="host">♟ Conduttore</button><button class="tab" data-view="phone">▯ Giocatore</button><button class="tab" data-view="score">🏆 Classifica</button>
+<button class="tab active" data-view="board">▣ Schermo condiviso</button><button class="tab" data-view="host">♟ Conduttore</button><button class="tab" data-view="phone">▯ Giocatore</button><button class="tab" data-view="score">🏆 Classifica</button><button class="tab" data-view="final">✨ Fine partita</button>
 </nav>
 <main>
 <section id="board" class="view">
@@ -66,6 +92,34 @@ button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1180px;
 <section id="score" class="view hidden">
 <div class="card"><div class="boardhead"><span class="label">Fine turno · Classifica generale</span><span class="round">3 / 10 TURNI</span></div><div class="wordarea" style="padding:8px 0 20px"><div class="eyebrow">La partita continua</div><h2>La classifica</h2><p>Punteggi aggiornati dopo il turno. Il conduttore non accumula punti.</p></div><div class="leader"><div class="rank"><span class="medal">1°</span><div><b class="rankname">Martina</b><small>2 parole indovinate</small></div><span class="score">12 pt</span></div><div class="rank"><span class="medal">2°</span><div><b class="rankname">Luca</b><small>1 parola indovinata</small></div><span class="score">9 pt</span></div><div class="rank"><span class="medal">3°</span><div><b class="rankname">Andrea</b><small>1 parola indovinata</small></div><span class="score">6 pt</span></div><div class="rank"><span class="medal">4°</span><div><b class="rankname">Giulia</b><small>0 parole indovinate</small></div><span class="score">3 pt</span></div></div><button class="primary" id="next">Inizia turno successivo →</button></div>
 </section>
+
+<section id="final" class="view hidden">
+<div class="card">
+<div class="boardhead"><span class="label">Partita conclusa · 10 turni completati</span><span class="round">RISULTATO FINALE</span></div>
+<div class="final-stage">
+<div class="confetti"><i style="left:0%;animation-delay:0s;animation-duration:3.1s"></i><i style="left:37%;animation-delay:-0.42s;animation-duration:3.45s"></i><i style="left:74%;animation-delay:-0.84s;animation-duration:3.8s"></i><i style="left:11%;animation-delay:-1.26s;animation-duration:4.15s"></i><i style="left:48%;animation-delay:-1.68s;animation-duration:4.5s"></i><i style="left:85%;animation-delay:-2.1s;animation-duration:3.1s"></i><i style="left:22%;animation-delay:-2.52s;animation-duration:3.45s"></i><i style="left:59%;animation-delay:-2.94s;animation-duration:3.8s"></i><i style="left:96%;animation-delay:-3.36s;animation-duration:4.15s"></i><i style="left:33%;animation-delay:0s;animation-duration:4.5s"></i><i style="left:70%;animation-delay:-0.42s;animation-duration:3.1s"></i><i style="left:7%;animation-delay:-0.84s;animation-duration:3.45s"></i><i style="left:44%;animation-delay:-1.26s;animation-duration:3.8s"></i><i style="left:81%;animation-delay:-1.68s;animation-duration:4.15s"></i><i style="left:18%;animation-delay:-2.1s;animation-duration:4.5s"></i><i style="left:55%;animation-delay:-2.52s;animation-duration:3.1s"></i><i style="left:92%;animation-delay:-2.94s;animation-duration:3.45s"></i><i style="left:29%;animation-delay:-3.36s;animation-duration:3.8s"></i><i style="left:66%;animation-delay:0s;animation-duration:4.15s"></i><i style="left:3%;animation-delay:-0.42s;animation-duration:4.5s"></i><i style="left:40%;animation-delay:-0.84s;animation-duration:3.1s"></i><i style="left:77%;animation-delay:-1.26s;animation-duration:3.45s"></i><i style="left:14%;animation-delay:-1.68s;animation-duration:3.8s"></i><i style="left:51%;animation-delay:-2.1s;animation-duration:4.15s"></i><i style="left:88%;animation-delay:-2.52s;animation-duration:4.5s"></i><i style="left:25%;animation-delay:-2.94s;animation-duration:3.1s"></i><i style="left:62%;animation-delay:-3.36s;animation-duration:3.45s"></i><i style="left:99%;animation-delay:0s;animation-duration:3.8s"></i></div>
+<div class="trophy">🏆</div>
+<div class="eyebrow">Una partita da ricordare</div>
+<h2>Abbiamo una vincitrice!</h2><p>Complimenti a chi ha trovato più parole nascoste.</p>
+<div class="celebrants" aria-label="Personaggi che festeggiano">
+<div class="celebrant"><span class="person-head"></span><span class="person-body"></span><span class="person-arm left"></span><span class="person-arm right"></span></div>
+<div class="celebrant"><span class="person-head"></span><span class="person-body"></span><span class="person-arm left"></span><span class="person-arm right"></span></div>
+<div class="celebrant"><span class="person-head"></span><span class="person-body"></span><span class="person-arm left"></span><span class="person-arm right"></span></div>
+</div>
+<div class="final-winner">👑 MARTINA · VINCITRICE</div>
+</div>
+<div class="wordarea" style="padding:8px 0 18px"><div class="eyebrow">Il verdetto</div><h2>Classifica finale</h2><p>Dieci turni, tante parole e un solo vincitore.</p></div>
+<div class="leader final-table">
+<div class="rank"><span class="medal">🥇</span><div><b class="rankname">Martina</b><small>7 parole indovinate</small></div><span class="score">34 pt</span></div>
+<div class="rank"><span class="medal">🥈</span><div><b class="rankname">Luca</b><small>5 parole indovinate</small></div><span class="score">28 pt</span></div>
+<div class="rank"><span class="medal">🥉</span><div><b class="rankname">Andrea</b><small>4 parole indovinate</small></div><span class="score">22 pt</span></div>
+<div class="rank"><span class="medal">4°</span><div><b class="rankname">Giulia</b><small>2 parole indovinate</small></div><span class="score">13 pt</span></div>
+</div>
+<p class="final-caption">Il conduttore non partecipa alla classifica e non accumula punti.</p>
+<button class="primary" id="restartFinal">↻ Ricomincia partita</button>
+</div>
+</section>
+
 </main>
 <div class="footer"><span>Demo grafica e interattiva · Dati di esempio, nessuna partita reale.</span><button class="reset" id="reset">Ripristina la demo</button></div>
 </div>
@@ -87,6 +141,7 @@ $('#addclue').addEventListener('click',()=>{const word=$('#newclue').value.trim(
 $('#stopTimer').addEventListener('click',()=>{if(!countdown)return;stopCountdown();spoken=true;$('#hostTimerLabel').textContent='Risposta orale ricevuta · tempo fermato';$('#hostStatus').textContent='● Risposta ricevuta';$('#stopTimer').disabled=true;toast('Timer fermato. Ora puoi scrivere la risposta senza limiti di tempo.');});
 $('#wrong').addEventListener('click',()=>{stopCountdown();$('#hostTimer').textContent='—';$('#hostTimerLabel').textContent='Tentativo terminato';$('#hostStatus').textContent='Tentativo errato';$('#stopTimer').disabled=true;state.reserved=false;save();$('#reservedName').textContent='Nessuno';$('#answer').value='';$('#reserve').disabled=true;$('#reserve').textContent='Attendi il nuovo indizio';$('#phoneHint').textContent='Tentativo errato: attendi un nuovo indizio con affinità almeno 95%.';toast('Risposta errata: giocatore escluso dal turno.')});
 $('#right').addEventListener('click',()=>{stopCountdown();$('#hostTimer').textContent='—';$('#hostTimerLabel').textContent='Risposta verificata';$('#stopTimer').disabled=true;toast('Risposta corretta! Turno terminato.');show('score')});
+$('#restartFinal').addEventListener('click',()=>{toast('Nella versione definitiva qui partirà una nuova partita.');show('board')});
 $('#next').addEventListener('click',()=>{stopCountdown();$('#hostTimer').textContent='—';$('#hostTimerLabel').textContent='Il timer parte alla prenotazione';$('#hostStatus').textContent='● In attesa';$('#stopTimer').disabled=true;state.turn=Math.min(10,state.turn+1);state.reserved=false;state.clues=[];save();renderClues();$('#reserve').disabled=false;$('#reserve').textContent='⚡ Prenota risposta';$('#phoneHint').textContent='Premi per prenotarti. Il conduttore ti darà la parola per rispondere.';$('#reservedName').textContent='Nessuno';toast('Nuovo turno dimostrativo avviato.');show('board')});
 $('#reset').addEventListener('click',()=>{stopCountdown();$('#hostTimer').textContent='—';$('#hostTimerLabel').textContent='Il timer parte alla prenotazione';$('#hostStatus').textContent='● In attesa';$('#stopTimer').disabled=true;localStorage.removeItem('parola-party-demo');state={reserved:false,clues:[{word:'Orecchie',pct:96},{word:'Cuccia',pct:98},{word:'Guinzaglio',pct:97}],turn:3};renderClues();$('#reserve').disabled=false;$('#reserve').textContent='⚡ Prenota risposta';$('#phoneHint').textContent='Premi per prenotarti. Il conduttore ti darà la parola per rispondere.';$('#reservedName').textContent='Martina';toast('Demo ripristinata.')});
 renderClues();if(state.reserved){$('#reserve').disabled=true;$('#reserve').textContent='✓ Prenotazione inviata';$('#phoneHint').textContent='Sei in prenotazione! Attendi che il conduttore ti dia la parola.'}
